@@ -5,14 +5,14 @@ from copy import deepcopy
 
 from selenium.webdriver.common.keys import Keys
 
-from .scrape_operations import ScrapeOp, ClickOp, ReadOp, PickOp, WriteOp, ScrollOp, KeyOp
+from .scrape_operations import ScrapeOp, ClickOp, ReadOp, PickOp, WriteOp, ScrollOp, KeyOp, MoveOn, ReadByAriaDescribedBy
 
 class CommonActions():
 
     def __init__(self):
         self.name = 'CA'
 
-    OpenPage = lambda self, url: Action(f'open_url_{url}', url, None, None)
+    OpenPage = lambda self, url: Action(f'open_url_{url() if isinstance(url, types.FunctionType) else url}', url, None, None)
     Click = lambda self, name, xpath, is_safe=True: Action(name, None, xpath, ClickOp(is_safe))
     Scroll = lambda self, name, xpath=None, is_safe=True, scroll_times=1: Action(name, None, xpath, ScrollOp(is_safe, scroll_times))
     Wait = lambda self, name, sleeptime: Action(name, None, None, lambda: time.sleep(sleeptime))
@@ -20,6 +20,8 @@ class CommonActions():
     Write = lambda self, name, xpath, content, enter=False: Action(name, None, xpath, WriteOp(content=content, enter=enter))
     Pick = lambda self, name, xpath, read_ops, is_multiple=False: Action(name, None, xpath, PickOp(read_ops, is_multiple=is_multiple))
     Key = lambda self, name, xpath=None, key=Keys.ENTER: Action(name, None, xpath, KeyOp(key=key))
+    MoveOn = lambda self, name, xpath, is_multiple=False, is_safe=True: Action(name, None, xpath, MoveOn(is_multiple=is_multiple, is_safe=is_safe))
+    ReadByAriaDescribedBy = lambda self, name, hover_xpath, pointer_xpath, is_multiple=False, is_safe=True: Action(name, None, None, ReadByAriaDescribedBy(hover_xpath=hover_xpath, pointer_xpath=pointer_xpath, is_multiple=is_multiple, is_safe=is_safe))
 
 class Action():
 

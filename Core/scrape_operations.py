@@ -1,10 +1,14 @@
 import types
-
+import time
 from copy import deepcopy
 
 import pandas as pd
 
+from selenium.webdriver import ActionChains
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 
 class ScrapeOp():
 
@@ -189,8 +193,8 @@ class KeyOp(ScrapeOp):
 
     key = Keys.ENTER
     
-    def __init__(self, key=None):
-        super().__init__()
+    def __init__(self, key=None, is_safe=False):
+        super().__init__(is_safe=is_safe)
         self.key = key if key != None else Keys.ENTER
 
     def execute(self):
@@ -200,6 +204,69 @@ class KeyOp(ScrapeOp):
             super().execute()
         self.target.send_keys(self.key)
         return
+    
+
+class MoveOn(ScrapeOp):
+
+    def __init__(self, is_multiple=False, is_safe=True, attempts=3):
+        super().__init__(is_multiple, is_safe)
+        self.attempts = attempts
+
+    def execute(self):
+        super().execute()
+        if self.is_multiple:
+            _ = [self.exec_move(t) for t in self.target]
+        else:
+            self.exec_move(self.target)
+
+    def exec_move(self, target):
+        for i in range(self.attempts):
+            try:
+                self.scraper.scroll_to_element(target)
+                self.scraper.driver.execute_script(f'window.scrollBy(0,{-300})');
+                WebDriverWait(self.scraper.driver, 5).until(EC.any_of(EC.element_to_be_clickable(target)))
+                break
+            except:
+                pass
+        action = ActionChains(self.scraper.driver)
+        action.move_to_element(target)
+        action.perform()
+
+
+class ReadByAriaDescribedBy(ScrapeOp):
+
+    def __init__(self, hover_xpath, pointer_xpath, is_multiple=False, is_safe=True):
+        super().__init__(is_multiple, is_safe)
+        self.hover_xpath = hover_xpath        
+        self.pointer_xpath = pointer_xpath
+        self.moveHoverOp = MoveOn(is_multiple=False, is_safe=is_safe)
+        self.moveHoverOp.xpath = self.hover_xpath
+        self.readPointerOp = ReadOp('aria-describedby', is_multiple=False, is_safe=is_safe)
+        self.readPointerOp.xpath = self.pointer_xpath
+
+    def execute(self):
+        self.moveHoverOp.scraper = self.scraper
+        self.readPointerOp.scraper = self.scraper
+        if self.is_multiple:
+            # WebDriverWait(self.scraper.driver, 5).until(EC.visibility_of_element_located((By.XPATH, self.hover_xpath)))
+            
+            hover_elements = self.scraper.safe_find_elements(self.hover_xpath) if self.is_safe else self.scraper.find_elements(self.hover_xpath)
+            pointer_elements = self.scraper.safe_find_elements(self.pointer_xpath) if self.is_safe else self.scraper.find_elements(self.pointer_xpath)
+            print(len(hover_elements), len(pointer_elements))
+            contents = []
+            for i,(h,p) in enumerate(zip(hover_elements, pointer_elements)):
+                print(i)
+                self.moveHoverOp.exec_move(h)
+                time.sleep(0.5)
+                pointer = p.get_attribute('aria-describedby')
+                contents.append(self.scraper.driver.find_element(By.ID, pointer).text)
+            return contents
+        else:
+            self.moveHoverOp.execute()
+            pointer = self.readPointerOp.execute()
+            content = self.scraper.driver.find_element(By.ID, pointer).text
+            return content   
+
     
 class OutputOperations():
     

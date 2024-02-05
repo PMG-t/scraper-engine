@@ -23,8 +23,13 @@ class Scraper():
     def __init__(self, name, procedure=None, chromedriver_path='chromedriver.exe'):
         self.name = name
         self.procedure = procedure
-        self.driver = webdriver.Chrome()
+        self.driver = webdriver.Chrome(options=self.get_chrome_options())
         self.driver.maximize_window()
+
+    def get_chrome_options(self):
+        chrome_options = webdriver.ChromeOptions()
+        chrome_options.add_argument('disable-notifications')
+        return chrome_options
 
     def set_procedure(self, procedure):
         self.procedure = procedure
@@ -51,20 +56,24 @@ class Scraper():
         return action.output if return_output else action
 
     def open_page(self, url):
+        self.driver.set_page_load_timeout(30)
         if url != self.driver.current_url:
-            self.driver.get(url)
+            try:
+                self.driver.get(url)
+            except Exception as ex:
+                pass
 
     def find_element(self, xpath):
         return self.driver.find_element(By.XPATH, xpath)
 
-    def safe_find_element(self, xpath, timeout=30):
+    def safe_find_element(self, xpath, timeout=10):
         WebDriverWait(self.driver, timeout).until(EC.presence_of_element_located((By.XPATH, xpath)))
         return self.find_element(xpath)
     
     def find_elements(self, xpath):
         return self.driver.find_elements(By.XPATH, xpath)
     
-    def safe_find_elements(self, xpath, timeout=30):
+    def safe_find_elements(self, xpath, timeout=10):
         WebDriverWait(self.driver, timeout).until(EC.presence_of_element_located((By.XPATH, xpath)))
         return self.find_elements(xpath)
     
@@ -95,3 +104,6 @@ class Scraper():
 
     def scroll_element(self, element):
         self.driver.execute_script('arguments[0].scrollBy(0, arguments[0].scrollHeight)', element)
+
+    def scroll_to_element(self, element):
+        self.driver.execute_script('arguments[0].scrollIntoView(true);', element)
