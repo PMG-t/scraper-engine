@@ -26,9 +26,13 @@ class ScrapeOp():
     def __call__(self, **kwds):
         if self.xpath != None:
             if not self._evaluate_xpath():
-                print(f'opsss, {self.xpath}')
+                self._log(f'opsss, {self.xpath}')
                 return None
         return self.execute()
+    
+    def _log(self, message):
+        if self.scraper.verbose:
+            print(message)
     
     def _evaluate_xpath(self):
         if type(self.xpath) is str:
@@ -252,10 +256,10 @@ class ReadByAriaDescribedBy(ScrapeOp):
             
             hover_elements = self.scraper.safe_find_elements(self.hover_xpath) if self.is_safe else self.scraper.find_elements(self.hover_xpath)
             pointer_elements = self.scraper.safe_find_elements(self.pointer_xpath) if self.is_safe else self.scraper.find_elements(self.pointer_xpath)
-            print(len(hover_elements), len(pointer_elements))
+            super()._log((len(hover_elements), len(pointer_elements)))
             contents = []
             for i,(h,p) in enumerate(zip(hover_elements, pointer_elements)):
-                print(i)
+                super()._log(i)
                 self.moveHoverOp.exec_move(h)
                 time.sleep(0.5)
                 pointer = p.get_attribute('aria-describedby')

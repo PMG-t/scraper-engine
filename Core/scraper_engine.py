@@ -11,6 +11,8 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.remote.webelement import WebElement
 
+from func_timeout import func_timeout, FunctionTimedOut
+
 from . import action_keys as _AK
 from .scrape_actions import Action, Procedure, Iterated
 
@@ -19,16 +21,19 @@ class Scraper():
     name = None
     driver = None
     procedure = None
+    verbose = None
     
-    def __init__(self, name, procedure=None, chromedriver_path='chromedriver.exe'):
+    def __init__(self, name, procedure=None, chromedriver_path='chromedriver.exe', verbose=True):
         self.name = name
         self.procedure = procedure
+        self.verbose = verbose
         self.driver = webdriver.Chrome(options=self.get_chrome_options())
         self.driver.maximize_window()
 
     def get_chrome_options(self):
         chrome_options = webdriver.ChromeOptions()
         chrome_options.add_argument('disable-notifications')
+        chrome_options.add_experimental_option('excludeSwitches', ['enable-logging'])
         return chrome_options
 
     def set_procedure(self, procedure):
@@ -55,13 +60,12 @@ class Scraper():
         action.run()
         return action.output if return_output else action
 
-    def open_page(self, url):
-        self.driver.set_page_load_timeout(30)
+    def open_page(self, url, timeout_sec=30):
         if url != self.driver.current_url:
             try:
-                self.driver.get(url)
-            except Exception as ex:
-                pass
+                func_timeout(timeout_sec, self.driver.get, args=[url])
+            except FunctionTimedOut as ex:
+                return
 
     def find_element(self, xpath):
         return self.driver.find_element(By.XPATH, xpath)

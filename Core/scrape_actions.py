@@ -53,9 +53,13 @@ class Action():
             target: {self.target_xpath},
             op: {self.op}
         """
+    
+    def _log(self, message):
+        if self.scraper.verbose:
+            print(message)
 
     def run(self):
-        print(f'run action: {self.name}')
+        self._log(f'run action: {self.name}')
         self._start_action()
         self._eval_target_path()
         self._exec_op()
