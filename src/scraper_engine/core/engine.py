@@ -13,7 +13,9 @@ from selenium.webdriver.remote.webelement import WebElement
 
 from func_timeout import func_timeout, FunctionTimedOut
 
-from .actions import Action, Procedure, Iterated
+from .actions.action import Action
+from .actions.procedure import Procedure
+from .actions.iterated import Iterated
 
 class Scraper():
 
