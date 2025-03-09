@@ -18,7 +18,9 @@ class Object():
             if type(k) is str:
                 k = k.replace('-', '_').replace(' ', '_')
                 if type(v) is dict:
-                    setattr(self, k, Object(v))
+                    obj = Object()
+                    obj.from_dict(v)
+                    setattr(self, k, obj)
                 else:
                     setattr(self, k, v)
             else:
