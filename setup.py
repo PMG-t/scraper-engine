@@ -1,6 +1,6 @@
 import setuptools
 
-VERSION = '1.0.0'
+VERSION = '2.0.0'
 PACKAGE_NAME = "scraper-engine"
 AUTHOR = "Tommaso Redaelli"
 EMAIL = "tommasoredaelli276@gmail.com"
