@@ -60,7 +60,7 @@ class Scraper():
         action.run()
         return action.output if return_output else action
 
-    def open_page(self, url, timeout_sec=30):
+    def open_page(self, url, timeout_sec=10):
         if url != self.driver.current_url:
             try:
                 func_timeout(timeout_sec, self.driver.get, args=[url])
@@ -87,7 +87,7 @@ class Scraper():
             child_xpath = child_xpath if child_xpath.startswith('//') else parent + child_xpath[1:]
         return parent.find_element(By.XPATH, child_xpath)
     
-    def safe_find_sub_element(self, parent_xpath, child_xpath, timeout=30):
+    def safe_find_sub_element(self, parent_xpath, child_xpath, timeout=10):
         absolute_path = child_xpath if not child_xpath.startswith('//') else parent_xpath + child_xpath[1:]
         WebDriverWait(self.driver, timeout).until(EC.presence_of_element_located((By.XPATH, absolute_path)))
         return self.find_sub_element(parent_xpath, absolute_path)
@@ -98,7 +98,7 @@ class Scraper():
             child_xpath = child_xpath if child_xpath.startswith('//') else parent + child_xpath[1:]
         return parent.find_elements(By.XPATH, child_xpath)
     
-    def safe_find_sub_elements(self, parent_xpath, child_xpath, timeout=30):
+    def safe_find_sub_elements(self, parent_xpath, child_xpath, timeout=10):
         absolute_path = child_xpath if not child_xpath.startswith('//') else parent_xpath + child_xpath[1:]
         WebDriverWait(self.driver, timeout).until(EC.presence_of_element_located((By.XPATH, absolute_path)))
         return self.find_sub_elements(parent_xpath, absolute_path)

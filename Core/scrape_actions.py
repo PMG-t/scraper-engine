@@ -16,7 +16,7 @@ class CommonActions():
     Click = lambda self, name, xpath, is_safe=True: Action(name, None, xpath, ClickOp(is_safe))
     Scroll = lambda self, name, xpath=None, is_safe=True, scroll_times=1: Action(name, None, xpath, ScrollOp(is_safe, scroll_times))
     Wait = lambda self, name, sleeptime: Action(name, None, None, lambda: time.sleep(sleeptime))
-    Read = lambda self, name, xpath, attribute=None, is_multiple=False, is_safe=True: Action(name, None, xpath, ReadOp(attribute=attribute, is_multiple=is_multiple, is_safe=is_safe))
+    Read = lambda self, name, xpath, attribute=None, is_multiple=False, is_safe=True, default_value=None: Action(name, None, xpath, ReadOp(attribute=attribute, is_multiple=is_multiple, is_safe=is_safe, default_value=default_value))
     Write = lambda self, name, xpath, content, enter=False: Action(name, None, xpath, WriteOp(content=content, enter=enter))
     Pick = lambda self, name, xpath, read_ops, is_multiple=False: Action(name, None, xpath, PickOp(read_ops, is_multiple=is_multiple))
     Key = lambda self, name, xpath=None, key=Keys.ENTER: Action(name, None, xpath, KeyOp(key=key))

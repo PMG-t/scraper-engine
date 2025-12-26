@@ -43,7 +43,7 @@ class ScrapeOp():
             return self._evaluate_xpath_set()
         
     def _evaluate_xpath_list(self):
-        timeout = 2 if type(self.xpath[0]) is str else self.xpath[0]
+        timeout = 10 if type(self.xpath[0]) is str else self.xpath[0]
         for xp in self.xpath:
             try:
                 _ = self.scraper.safe_find_element(xp, timeout=timeout)
@@ -57,7 +57,7 @@ class ScrapeOp():
 
     def _evaluate_xpath_set(self):
         self.xpath = list(self.xpath)
-        timeout = 2 if type(self.xpath[0]) is str else self.xpath[0]
+        timeout = 10 if type(self.xpath[0]) is str else self.xpath[0]
         for xp in self.xpath:
             try:
                 _ = self.scraper.safe_find_element(xp, timeout=timeout)
@@ -91,9 +91,10 @@ class ReadOp(ScrapeOp):
     
     attribute = None
 
-    def __init__(self, attribute=None, is_multiple=False, is_safe=True):
+    def __init__(self, attribute=None, is_multiple=False, is_safe=True, default_value=None):
         super().__init__(is_multiple, is_safe)
         self.attribute = attribute
+        self.default_value = default_value
 
     def execute(self):      
         super().execute()
@@ -103,7 +104,7 @@ class ReadOp(ScrapeOp):
             else:
                 output = self.target.get_attribute(self.attribute) if self.attribute != None else self.target.text
             return output
-        return
+        return self.default_value
     
     def execute_on_element(self, parent):
         if self.is_safe:
