@@ -13,7 +13,7 @@ Estensione Chrome Manifest V3 indipendente per mappare le pagine web e produrre 
 ## Utilizzo
 
 - Attiva **Seleziona elementi** e clicca un elemento della pagina. Clicca altri elementi per selezionare più esempi; clicca di nuovo un esempio per rimuoverlo. Finché la selezione è attiva, i click intercettati non navigano. Esc termina la modalità di selezione.
-- Gli esempi sono evidenziati in blu, l'elemento sotto il mouse in arancione. Il pannello propone XPath verificati sul DOM, con numero di match. Con più esempi privilegia selettori comuni, anche se individuano altri elementi; l'unione esatta rimane disponibile.
+- Gli esempi sono evidenziati in blu, l'elemento sotto il mouse in arancione. Il pannello propone XPath verificati sul DOM, con numero di match. Con più esempi parte dal più profondo antenato comune e costruisce percorsi strutturali con `child::tag`, `child::*` e, quando necessari, indici. Ordina i suggerimenti per corrispondenze extra (zero prima), poi privilegia la struttura rispetto alle classi. Le alternative più ampie e l'unione esatta rimangono disponibili.
 - Scegli un XPath o modificalo nel campo. La verifica evidenzia in verde le corrispondenze aggiuntive e mostra fino a 10 contenuti di anteprima.
 - Assegna una label, opzionalmente un gruppo (anche annidato, ad esempio `catalog.products`). Salva. La selezione corrente viene svuotata per passare alla prossima mappatura; il gruppo rimane.
 - Per navigare su altre pagine, termina la modalità di selezione. Le mappature salvate rimangono in Chrome. Puoi modificarle/rimuoverle in qualsiasi momento.
@@ -46,7 +46,7 @@ action = read(XPATHS.catalog.product_title, is_multiple=True)
 
 ## Architettura
 
-- `xpath.js`: generazione e ranking di XPath 1.0; selettori per tag, ID, attributi, classi, ancore strutturali, percorso assoluto e unione esatta. Nessuna dipendenza dalle API Chrome.
+- `xpath.js`: generazione e ranking di XPath 1.0; selettori per tag, ID, attributi, classi, ancore strutturali, percorso assoluto e unione esatta. Nessuna dipendenza dalle API Chrome. Lo stesso file viene caricato da Scraper Studio; non serve un secondo generatore.
 - `content.js`: cattura degli eventi, selezione, overlay, verifica con `document.evaluate`.
 - `panel.html/css/js`: pannello laterale, editor di XPath, persistenza e gestione della configurazione.
 - `config.js`: validazione label/gruppi compatibili con gli attributi Python, gestione conflitti, serializzazione.
@@ -66,7 +66,7 @@ Il test richiede Node.js, Python 3 e lxml (usa un DOM simulato e un valutatore X
 python3 -m http.server 8000 -d tests
 ```
 
-Visita http://localhost:8000/fixture.html e seleziona due titoli di prodotti: verifica che il suggerimento trovi anche il terzo. Prova il salvataggio, ricarica la pagina, esporta JSON.
+Visita http://localhost:8000/fixture.html e seleziona due titoli di prodotti: verifica che il primo suggerimento trovi esattamente i due titoli selezionati; scegli una alternativa strutturale con un extra per includere anche il terzo. Prova il salvataggio, ricarica la pagina, esporta JSON.
 
 ## Limiti della versione 0.1
 

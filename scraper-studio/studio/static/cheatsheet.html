@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="it" xml:lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Scraper Studio — Mega Cheatsheet</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+<style>
+:root {
+  color-scheme:light; --ink:#1f2937; --muted:#607085; --navy:#17243a;
+  --accent:#126d60; --line:#dce4ec; --surface:#fff; --bg:#f4f6f9;
+  font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:15px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:26px;background:var(--bg);color:var(--ink)}
+body{margin:0;padding:0;max-width:none;line-height:1.75;hyphens:none;overflow-wrap:break-word}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);align-items:start;max-width:1640px;margin:auto}
+.sidebar{height:100vh;position:sticky;top:0;overflow:auto;background:var(--navy);color:#e2e8f0;padding:24px 17px 30px}
+.sidebar h2{color:#f1f5f9;font-size:19px;margin:0 0 4px;line-height:1.3}
+.sidebar .side-sub{font-size:11px;color:#a6b8cd;margin:0 0 19px}
+.sidebar label{display:block;color:#a6b8cd;font-size:11px;margin:14px 0 5px}
+.sidebar input{width:100%;padding:10px 11px;background:#22334b;border:1px solid #3c526d;color:#eef6fa;border-radius:6px;outline:none}
+.sidebar input:focus{border-color:#72d6bd}
+.sidebar input::placeholder{color:#94a9c1}
+.sidebar nav{margin-top:12px}
+#TOC ul{list-style:none;padding:0;margin:0}
+#TOC>ul>li{padding:10px 0;border-bottom:1px solid #2c3b51}
+#TOC>ul>li>a{font-weight:650;font-size:13px;color:#daece9;display:block;line-height:1.45}
+#TOC ul ul{padding-left:12px;margin:5px 0 0}
+#TOC ul ul a{font-size:11.5px;color:#aebfd0;line-height:1.38;display:block;padding:4px 0}
+#TOC a:hover{color:#9aedce}
+#TOC li[hidden]{display:none}
+#TOC a:focus-visible,button:focus-visible{outline:2px solid #4bbfa6;outline-offset:3px}
+.side-note{font-size:11px;color:#a6b8cd;margin-top:18px}
+main{width:min(100%,1080px);margin:0 auto;padding:42px 42px 65px;min-width:0;background:var(--surface);min-height:100vh}
+main header{padding:0 0 30px;margin:0 0 32px;border-bottom:2px solid var(--line);text-align:left}
+main header .kicker{color:var(--accent);font-weight:700;font-size:12px;letter-spacing:.075em;text-transform:uppercase;margin:0 0 8px}
+main header h1.title{font-size:clamp(29px,4vw,47px);letter-spacing:-.04em;color:#14243b;margin:0;line-height:1.15;border:0;padding:0}
+main header p.subtitle{font-size:16px;color:var(--muted);margin:15px 0 0;font-weight:400}
+main header .quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.quick a{color:var(--accent);border:1px solid #cfe2df;background:#f1faf7;padding:5px 10px;border-radius:5px;font-size:12px;font-weight:600}
+main h1:not(.title){font-size:28px;line-height:1.3;color:#14243b;border-bottom:2px solid var(--line);padding-bottom:10px;margin:50px 0 18px;font-weight:730;letter-spacing:-.025em}
+main h2{font-size:20px;line-height:1.35;color:#184d58;margin:32px 0 12px;font-weight:700;letter-spacing:-.01em}
+main h3{font-size:16px;line-height:1.4;margin:25px 0 8px;color:#243b53;font-weight:650}
+main p,main ul,main ol{margin:12px 0 18px}
+main ul,main ol{padding-left:24px}
+main li{padding-left:1px;margin:4px 0}
+main strong{color:#1b344c}
+main code:not(.sourceCode):not(pre code){font-size:.91em;background:#edf3f8;border-radius:4px;color:#20465b;padding:2px 4px;overflow-wrap:anywhere}
+main table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:8px;margin:18px 0 28px;font-size:13px;line-height:1.55;overflow:hidden;font-variant-numeric:tabular-nums}
+main table th{text-align:left;background:#e8f1f4;color:#214757;font-weight:700;padding:10px 11px;vertical-align:top}
+main table td{padding:10px 11px;vertical-align:top;border-top:1px solid var(--line);overflow-wrap:anywhere}
+main table tbody tr:nth-child(even){background:#f8fafc}
+main table th:not(:last-child), main table td:not(:last-child){border-right:1px solid #e4ebf1}
+main colgroup col{width:auto!important}
+main pre{display:block;position:relative;margin:0;overflow:auto;background:#182535;color:#dbe7f3;border:0;border-radius:8px;padding:17px 16px 16px;font:12.5px/1.65 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;white-space:pre;tab-size:4}
+main pre code{font:inherit;white-space:pre;line-height:inherit;background:transparent;color:inherit;padding:0}
+main div.sourceCode{overflow:visible;margin:0;background:transparent}
+main pre>code.sourceCode>span{line-height:inherit}
+main code span.kw,main code span.cf,main code span.im{color:#c6a9ec;font-weight:650}
+main code span.st,main code span.ch,main code span.vs{color:#b4db9c}
+main code span.co,main code span.do{color:#92a6bc;font-style:italic}
+main code span.bu,main code span.fu{color:#84d5e0}
+main code span.dv,main code span.fl,main code span.cn{color:#ffcb8e}
+main code span.op{color:#c0cfdf}
+main code span.at,main code span.va{color:#9dc9f4}
+main code span.dt{color:#f7b7c8}
+.code-wrap{position:relative;margin:18px 0 24px;border-radius:8px;overflow:hidden;background:#182535}
+.code-bar{height:35px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#adbecf;background:#243549;border-bottom:1px solid #3c5064;font-size:11px;font-weight:600}
+.code-bar button{border:1px solid #576d81;border-radius:4px;color:#dae9f4;background:#34495e;padding:3px 8px;font:inherit;cursor:pointer}
+.code-bar button:hover{background:#43607a}
+.code-wrap pre{border-radius:0}
+main hr{border:0;border-top:1px solid var(--line);margin:35px 0}
+footer{color:var(--muted);font-size:12px}
+@media(min-width:1450px){main{padding-left:56px;padding-right:56px}}
+@media(max-width:950px){.layout{grid-template-columns:240px minmax(0,1fr)}main{padding:30px 24px}.sidebar{padding:20px 13px}}
+@media(max-width:720px){.layout{display:block}.sidebar{height:auto;max-height:44vh;position:relative;padding:16px 18px}.sidebar nav{margin-bottom:5px}main{padding:28px 17px}main h1:not(.title){font-size:24px}main table{font-size:12px}main table th,main table td{padding:7px}main pre{font-size:11.5px;padding:13px 10px}.sidebar .side-note{display:none}}
+@media print{html,body{background:white;color:black;font-size:10pt}.sidebar,.code-bar,.quick{display:none!important}.layout{display:block}main{width:100%;max-width:none;margin:0;padding:0}.code-wrap{margin:10pt 0;overflow:visible;background:white}main pre{white-space:pre-wrap;overflow:visible;background:#f1f3f5;color:#111;padding:8px;border:1px solid #ddd}main pre code{white-space:pre-wrap;color:#111}main pre>code.sourceCode>span{display:inline !important;text-indent:0!important;padding:0!important}main code span{color:#111!important}h1,h2,h3{break-after:avoid}tr{break-inside:avoid}main table{font-size:9pt}main header{margin:0 0 15pt}main h1:not(.title){font-size:18pt;margin-top:24pt}a{color:#111}pre{break-inside:auto}}
+
+</style>
+</head>
+<body><div class="layout"><aside class="sidebar"><h2>Scraper Studio</h2><p class="side-sub">Cheatsheet · guida pratica</p><label for="toc-search">Filtra sezioni</label><input id="toc-search" placeholder="Es. history, XPath, loop…" type="search" autocomplete="off"><nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#modello-mentale" id="toc-modello-mentale">1. Modello
+mentale</a>
+<ul>
+<li><a href="#porte-e-connessioni" id="toc-porte-e-connessioni">Porte e
+connessioni</a></li>
+</ul></li>
+<li><a href="#contratti-inputoutput" id="toc-contratti-inputoutput">2.
+Contratti input/output</a>
+<ul>
+<li><a href="#input-nome-tipo-sorgente"
+id="toc-input-nome-tipo-sorgente">Input: nome, tipo, sorgente</a></li>
+<li><a href="#tipi" id="toc-tipi">Tipi</a></li>
+<li><a href="#output-il-caso-speciale-result"
+id="toc-output-il-caso-speciale-result">Output: il caso speciale
+result</a></li>
+</ul></li>
+<li><a href="#catalogo-dei-nodi" id="toc-catalogo-dei-nodi">3. Catalogo
+dei nodi</a>
+<ul>
+<li><a href="#navigazione-e-interazione"
+id="toc-navigazione-e-interazione">Navigazione e interazione</a></li>
+<li><a href="#read-scegliere-cosa-ottenere"
+id="toc-read-scegliere-cosa-ottenere">Read — scegliere cosa
+ottenere</a></li>
+</ul></li>
+<li><a href="#python-firme-hook-e-operazioni"
+id="toc-python-firme-hook-e-operazioni">4. Python: firme, hook e
+operazioni</a>
+<ul>
+<li><a href="#le-cinque-firme-del-runtime"
+id="toc-le-cinque-firme-del-runtime">Le cinque firme del
+runtime</a></li>
+<li><a href="#pre-input-trasformare-prima"
+id="toc-pre-input-trasformare-prima">Pre-input: trasformare
+prima</a></li>
+<li><a href="#pre-output-trasformare-dopo"
+id="toc-pre-output-trasformare-dopo">Pre-output: trasformare
+dopo</a></li>
+<li><a href="#operation-python-eseguire-codice"
+id="toc-operation-python-eseguire-codice">Operation Python: eseguire
+codice</a></li>
+</ul></li>
+<li><a href="#context-stato-variabili-globali-cronologia"
+id="toc-context-stato-variabili-globali-cronologia">5. Context: stato,
+variabili globali, cronologia</a>
+<ul>
+<li><a href="#mappa-del-contesto" id="toc-mappa-del-contesto">Mappa del
+contesto</a></li>
+<li><a href="#variabili-condivise-equivalenti-pratici-delle-globali"
+id="toc-variabili-condivise-equivalenti-pratici-delle-globali">Variabili
+condivise — equivalenti pratici delle globali</a></li>
+<li><a href="#ultimo-output-vs-cronologia"
+id="toc-ultimo-output-vs-cronologia">Ultimo output vs
+cronologia</a></li>
+<li><a href="#reset-della-history-di-un-singolo-nodo"
+id="toc-reset-della-history-di-un-singolo-nodo">Reset della history di
+un singolo nodo</a></li>
+</ul></li>
+<li><a href="#if-while-e-for-each" id="toc-if-while-e-for-each">6. If,
+While e For Each</a>
+<ul>
+<li><a href="#if-else" id="toc-if-else">If / Else</a></li>
+<li><a href="#while" id="toc-while">While</a></li>
+<li><a href="#for-each" id="toc-for-each">For Each</a></li>
+<li><a href="#output-dei-loop" id="toc-output-dei-loop">Output dei
+loop</a></li>
+<li><a href="#loop-annidati" id="toc-loop-annidati">Loop
+annidati</a></li>
+<li><a href="#break-e-continue" id="toc-break-e-continue">Break e
+Continue</a></li>
+</ul></li>
+<li><a href="#end-raccolte-e-strutture-di-output"
+id="toc-end-raccolte-e-strutture-di-output">7. End, raccolte e strutture
+di output</a>
+<ul>
+<li><a href="#ricette-di-raccolta" id="toc-ricette-di-raccolta">Ricette
+di raccolta</a></li>
+</ul></li>
+<li><a href="#selenium-e-xpath-codice-da-copiare"
+id="toc-selenium-e-xpath-codice-da-copiare">8. Selenium e XPath — codice
+da copiare</a>
+<ul>
+<li><a href="#import-standard" id="toc-import-standard">Import
+standard</a></li>
+<li><a href="#localizzare-elementi"
+id="toc-localizzare-elementi">Localizzare elementi</a></li>
+<li><a href="#assi-xpath-e-filtri" id="toc-assi-xpath-e-filtri">Assi
+XPath e filtri</a></li>
+<li><a href="#leggere-testo-proprietà-attributi"
+id="toc-leggere-testo-proprietà-attributi">Leggere testo, proprietà,
+attributi</a></li>
+<li><a href="#aspettare-dinamicamente"
+id="toc-aspettare-dinamicamente">Aspettare dinamicamente</a></li>
+<li><a href="#click-input-tastiera-e-hover"
+id="toc-click-input-tastiera-e-hover">Click, input, tastiera e
+hover</a></li>
+<li><a href="#scroll-e-javascript" id="toc-scroll-e-javascript">Scroll e
+JavaScript</a></li>
+<li><a href="#frame-e-finestre-solo-se-necessari"
+id="toc-frame-e-finestre-solo-se-necessari">Frame e finestre (solo se
+necessari)</a></li>
+<li><a href="#errori-e-webelement-stale"
+id="toc-errori-e-webelement-stale">Errori e WebElement stale</a></li>
+</ul></li>
+<li><a
+href="#caso-completo-profili-scroll-100-url-unici-lista-di-risultati"
+id="toc-caso-completo-profili-scroll-100-url-unici-lista-di-risultati">9.
+Caso completo: profili → scroll → 100 URL unici → lista di
+risultati</a></li>
+<li><a href="#python-essenziale-per-le-trasformazioni"
+id="toc-python-essenziale-per-le-trasformazioni">10. Python essenziale
+per le trasformazioni</a>
+<ul>
+<li><a href="#liste-set-dizionari" id="toc-liste-set-dizionari">Liste,
+set, dizionari</a></li>
+<li><a href="#comprehension-aggregazione-ordinamento"
+id="toc-comprehension-aggregazione-ordinamento">Comprehension,
+aggregazione, ordinamento</a></li>
+<li><a href="#gestione-di-none-e-tipi"
+id="toc-gestione-di-none-e-tipi">Gestione di None e tipi</a></li>
+<li><a href="#url-testo-e-parsing" id="toc-url-testo-e-parsing">URL,
+testo e parsing</a></li>
+<li><a href="#json-csv-e-file-locali"
+id="toc-json-csv-e-file-locali">JSON, CSV e file locali</a></li>
+<li><a href="#pandas-disponibile-se-installato-da-requirements.txt"
+id="toc-pandas-disponibile-se-installato-da-requirements.txt">Pandas
+(disponibile se installato da requirements.txt)</a></li>
+</ul></li>
+<li><a href="#esecuzione-e-debugging"
+id="toc-esecuzione-e-debugging">11. Esecuzione e debugging</a>
+<ul>
+<li><a href="#pannelli-di-debug" id="toc-pannelli-di-debug">Pannelli di
+debug</a></li>
+<li><a href="#errori-frequenti-e-correzioni"
+id="toc-errori-frequenti-e-correzioni">Errori frequenti e
+correzioni</a></li>
+</ul></li>
+<li><a href="#progetto-macro-e-procedure"
+id="toc-progetto-macro-e-procedure">12. Progetto, Macro e Procedure</a>
+<ul>
+<li><a href="#salvataggio-e-import"
+id="toc-salvataggio-e-import">Salvataggio e import</a></li>
+<li><a href="#macro-composite" id="toc-macro-composite">Macro /
+Composite</a></li>
+<li><a href="#procedure-distinta-dai-macro"
+id="toc-procedure-distinta-dai-macro">Procedure (distinta dai
+Macro)</a></li>
+</ul></li>
+<li><a href="#checklist-prima-di-lanciare-una-pipeline"
+id="toc-checklist-prima-di-lanciare-una-pipeline">13. Checklist prima di
+lanciare una pipeline</a></li>
+</ul>
+</nav><p class="side-note">Ctrl/Cmd + F cerca anche dentro il codice. Nessuna connessione necessaria.</p></aside><main id="content"><header id="title-block-header"><p class="kicker">Manuale operativo</p>
+<h1 class="title">Scraper Studio — Mega Cheatsheet</h1>
+<p class="subtitle">Canvas · contratti dati · Python · Selenium · XPath
+· debug</p>
+<div class="quick"><a href="#contratti-inputoutput">Contratti dati</a><a href="#python-firme-hook-e-operazioni">Hook Python</a><a href="#context-stato-variabili-globali-cronologia">Context</a><a href="#selenium-e-xpath-codice-da-copiare">Selenium e XPath</a><a href="#caso-completo-profili-scroll-100-url-unici-lista-di-risultati">Pipeline completa</a></div></header>
+
+<h1 id="modello-mentale">1. Modello mentale</h1>
+<p>Scraper Studio è un interprete di grafi Python che controlla una
+sessione Selenium reale. Un nodo non è soltanto una funzione grafica: ha
+un contratto di dati, un'operazione e un percorso di controllo
+indipendente.</p>
+<pre class="text"><code>             CONTROL FLOW
+                   │
+                   ▼
+          ┌─────────────────┐
+          │ Risolvi INPUT   │ ◀── Data link / Manual / Context
+          │ Verifica tipi   │
+          └────────┬────────┘
+                   ▼
+          ┌─────────────────┐
+          │ pre_input       │  inputs → dict
+          └────────┬────────┘
+                   ▼
+          ┌─────────────────┐
+          │ OPERAZIONE      │  Read / Click / Python / ...
+          └────────┬────────┘
+                   ▼
+          ┌─────────────────┐
+          │ RAW             │  risultato grezzo
+          └────────┬────────┘
+                   ▼
+          ┌─────────────────┐
+          │ pre_output      │  result → valore trasformato
+          └────────┬────────┘
+                   ▼
+          ┌─────────────────┐
+          │ OUTPUT schema   │  verifica e salva
+          └────────┬────────┘
+                   ▼
+             CONTROL FLOW</code></pre>
+<p><strong>Regole fondamentali</strong></p>
+<ul>
+<li>Un collegamento di controllo decide <strong>quando</strong> eseguire
+un nodo.</li>
+<li>Un collegamento dati decide <strong>quale valore</strong> riceve un
+campo di input.</li>
+<li>L'output di un nodo non si trasferisce automaticamente al successivo
+soltanto perché sono collegati dal controllo.</li>
+<li>Python opera sui valori reali in memoria, non sul JSON di
+anteprima.</li>
+<li>Il nome visualizzato (<code>read_11</code>) può essere diverso
+dall'ID tecnico (<code>node_10</code>). Controlla l'ID
+nell'Inspector.</li>
+<li>Il campo <code>result</code>, quando è l'unico output, indica
+direttamente il valore restituito; non crea un involucro JSON
+automatico.</li>
+<li>I valori e lo stato del browser appartengono alla sessione di
+runtime, non al file salvato della pipeline.</li>
+</ul>
+<h2 id="porte-e-connessioni">Porte e connessioni</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Pallino</th>
+<th>Posizione abituale</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Control input</td>
+<td>In alto</td>
+<td>Riceve il flusso di esecuzione</td>
+</tr>
+<tr class="even">
+<td>Control output</td>
+<td>In basso</td>
+<td>Passa il controllo al nodo successivo</td>
+</tr>
+<tr class="odd">
+<td>Data input</td>
+<td>A sinistra, viola</td>
+<td>Collega un campo di input a un output</td>
+</tr>
+<tr class="even">
+<td>Data output</td>
+<td>A destra, viola</td>
+<td>Espone il risultato del nodo</td>
+</tr>
+<tr class="odd">
+<td>True / False</td>
+<td>In basso sull'If</td>
+<td>Rami condizionali</td>
+</tr>
+<tr class="even">
+<td>Body / Done</td>
+<td>In basso sul loop</td>
+<td>Iterazione / uscita dal ciclo</td>
+</tr>
+</tbody>
+</table>
+<p>Clicca prima sul pallino di <strong>output</strong>, poi su quello di
+<strong>input</strong>. Per un collegamento dati seleziona il campo
+destinatario. Ogni porta di controllo in uscita ammette una sola
+connessione; l'If serve a scegliere fra rami.</p>
+<pre class="text"><code>[Open page] ── control ──▶ [Read] ── control ──▶ [Python]
+                            │                      ▲
+                            └──── data ────────────┘
+                                            input: items</code></pre>
+<p>La porta dati non esegue il nodo sorgente. Fai in modo che sia già
+stato eseguito lungo il percorso di controllo.</p>
+<h1 id="contratti-inputoutput">2. Contratti input/output</h1>
+<h2 id="input-nome-tipo-sorgente">Input: nome, tipo, sorgente</h2>
+<p>Ogni riga dello schema Input è un parametro del dizionario
+<code>inputs</code>.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Name</th>
+<th>Type</th>
+<th>Source</th>
+<th>Value / percorso</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>url</td>
+<td>str</td>
+<td>manual</td>
+<td>https://example.org</td>
+</tr>
+<tr class="even">
+<td>limit</td>
+<td>int</td>
+<td>manual</td>
+<td>100</td>
+</tr>
+<tr class="odd">
+<td>items</td>
+<td>list[str]</td>
+<td>output di un nodo</td>
+<td>node_02.output</td>
+</tr>
+<tr class="even">
+<td>profile</td>
+<td>str</td>
+<td>loop</td>
+<td>loop.item</td>
+</tr>
+<tr class="odd">
+<td>index</td>
+<td>int</td>
+<td>loop</td>
+<td>loop.index</td>
+</tr>
+<tr class="even">
+<td>target</td>
+<td>str</td>
+<td>project input</td>
+<td>input.target</td>
+</tr>
+<tr class="odd">
+<td>count</td>
+<td>int</td>
+<td>runtime variable</td>
+<td>variables.count</td>
+</tr>
+</tbody>
+</table>
+<p>La UI permette di scegliere una sorgente e, se necessario, modificare
+il percorso nel campo Source. Il campo Name deve corrispondere al
+parametro che vuoi usare nel codice o nell'operazione (ad esempio
+<code>url</code> per Open page).</p>
+<h3 id="sorgenti-e-percorsi">Sorgenti e percorsi</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>Cosa restituisce</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>manual</td>
+<td>Valore configurato nel nodo</td>
+</tr>
+<tr class="even">
+<td>node_02.output</td>
+<td>Ultimo output finale del nodo con quell'ID</td>
+</tr>
+<tr class="odd">
+<td>node_02.output.urls</td>
+<td>Campo urls di un dizionario</td>
+</tr>
+<tr class="even">
+<td>node_02.output.0</td>
+<td>Primo elemento di una lista</td>
+</tr>
+<tr class="odd">
+<td>node_02.output.records.0.name</td>
+<td>Campo annidato nella prima riga</td>
+</tr>
+<tr class="even">
+<td>loop.item</td>
+<td>Elemento del loop attualmente più interno</td>
+</tr>
+<tr class="odd">
+<td>loop.index</td>
+<td>Indice dell'iterazione, a partire da 0</td>
+</tr>
+<tr class="even">
+<td>loop.profile</td>
+<td>Item, se il nome della Loop variable è profile</td>
+</tr>
+<tr class="odd">
+<td>input.base_url</td>
+<td>Parametro del progetto o della Procedure</td>
+</tr>
+<tr class="even">
+<td>variables.total</td>
+<td>Variabile in ctx.variables</td>
+</tr>
+</tbody>
+</table>
+<p>Usa l'<strong>ID tecnico</strong> nei percorsi
+<code>node_XX.output</code>, non il nome del nodo. Per cercare per nome
+da Python usa <code>ctx.by_name("read_11")</code>.</p>
+<p>I percorsi supportano chiavi di dizionario e indici di liste/tuple
+separati da punti. Non sono espressioni Python: niente slicing,
+parentesi quadre o chiamate di funzione. Se una chiave o un nodo manca,
+la risoluzione fallisce prima del pre-input.</p>
+<h2 id="tipi">Tipi</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tipo</th>
+<th>Esempio</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>str</td>
+<td>"testo"</td>
+<td>Stringa</td>
+</tr>
+<tr class="even">
+<td>str?</td>
+<td>"testo" oppure null</td>
+<td>Stringa opzionale</td>
+</tr>
+<tr class="odd">
+<td>int</td>
+<td>100</td>
+<td>Intero, non booleano</td>
+</tr>
+<tr class="even">
+<td>float</td>
+<td>2.5</td>
+<td>Accetta interi o float, non bool</td>
+</tr>
+<tr class="odd">
+<td>bool</td>
+<td>true / false</td>
+<td>Booleano</td>
+</tr>
+<tr class="even">
+<td>list</td>
+<td>[] oppure [1,"a"]</td>
+<td>Lista senza controllo del tipo degli elementi</td>
+</tr>
+<tr class="odd">
+<td>list[str]</td>
+<td>["a","b"]</td>
+<td>Tutti gli elementi devono essere stringhe</td>
+</tr>
+<tr class="even">
+<td>list[str?]</td>
+<td>["a",null]</td>
+<td>Stringhe o None</td>
+</tr>
+<tr class="odd">
+<td>list[dict]</td>
+<td>[{"name":"a"}]</td>
+<td>Lista di dizionari</td>
+</tr>
+<tr class="even">
+<td>dict</td>
+<td>{"x":1}</td>
+<td>Dizionario</td>
+</tr>
+<tr class="odd">
+<td>WebElement</td>
+<td>oggetto Selenium</td>
+<td>Oggetto vivo, non ID testuale</td>
+</tr>
+<tr class="even">
+<td>WebElement?</td>
+<td>WebElement o None</td>
+<td>Elemento opzionale</td>
+</tr>
+<tr class="odd">
+<td>list[WebElement]</td>
+<td>lista Selenium</td>
+<td>Ogni elemento è un WebElement</td>
+</tr>
+<tr class="even">
+<td>None</td>
+<td>null</td>
+<td>Nessun valore</td>
+</tr>
+<tr class="odd">
+<td>any</td>
+<td>qualunque oggetto</td>
+<td>Nessuna restrizione di tipo</td>
+</tr>
+</tbody>
+</table>
+<p>Il runtime supporta anche tipi annidati come
+<code>list[list[str]]</code> e suffisso <code>?</code> per rendere
+opzionale un tipo. Non tutti i tipi annidati sono offerti nel menu UI:
+usa <code>list</code> se necessario, oppure modifica in modo consapevole
+lo schema JSON esportato.</p>
+<h3 id="valori-manuali">Valori manuali</h3>
+<ul>
+<li><code>str</code>: scrivi la stringa senza virgolette JSON.</li>
+<li><code>int</code> / <code>float</code>: scrivi 100 o 2.5.</li>
+<li><code>bool</code>: scrivi true o false (anche True / False).</li>
+<li><code>list</code> / <code>dict</code>: usa JSON valido:
+<code>["a","b"]</code>, <code>{"limit":100}</code>.</li>
+<li><code>str?</code>: scrivi null per ottenere None.</li>
+<li><code>None</code>: usa null.</li>
+<li><code>any</code> manuale: il testo inserito resta normalmente una
+stringa. Se vuoi un vero dizionario o una lista, scegli il tipo
+esplicito o costruiscilo in Python.</li>
+<li>Un <code>WebElement</code> deve provenire da una vera operazione
+Selenium, non da una stringa contenente il suo ID.</li>
+</ul>
+<p><strong>I tipi sono controlli, non conversioni automatiche
+universali.</strong> Se il valore collegato non rispetta il tipo di
+input, il pre-input non viene eseguito. Correggi lo schema, oppure usa
+un tipo compatibile e converti nel pre-input.</p>
+<h2 id="output-il-caso-speciale-result">Output: il caso speciale
+result</h2>
+<p><strong>Configurazione A — un unico campo result: dict</strong></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(inputs):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;title&quot;</span>: <span class="st">&quot;A&quot;</span>, <span class="st">&quot;count&quot;</span>: <span class="dv">3</span>}</span></code></pre></div>
+<p>Output finale:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;A&quot;</span><span class="fu">,</span> <span class="dt">&quot;count&quot;</span><span class="fu">:</span> <span class="dv">3</span><span class="fu">}</span></span></code></pre></div>
+<p>Source del nodo successivo: <code>node_12.output.title</code>, NON
+<code>node_12.output.result.title</code>.</p>
+<p><strong>Configurazione B — campi nominati title: str e count:
+int</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(inputs):</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;title&quot;</span>: <span class="st">&quot;A&quot;</span>, <span class="st">&quot;count&quot;</span>: <span class="dv">3</span>, <span class="st">&quot;extra&quot;</span>: <span class="dv">99</span>}</span></code></pre></div>
+<p>Il runtime verifica i campi dichiarati e restituisce soltanto
+<code>title</code> e <code>count</code>. Il campo extra viene rimosso.
+Anche un singolo campo con nome diverso da result richiede un
+dizionario.</p>
+<p><strong>Configurazione C — result: list[str]</strong></p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(inputs):</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>, <span class="st">&quot;c&quot;</span>]</span></code></pre></div>
+<p>Per collegare l'intera lista: <code>node_12.output</code>. Per il
+primo valore: <code>node_12.output.0</code>.</p>
+<p>Con schema Output vuoto il runtime lascia il valore senza validazione
+di tipo. Di norma è meglio dichiarare il contratto. Con
+<code>result: any</code> puoi prototipare e restringere il tipo in
+seguito.</p>
+<h1 id="catalogo-dei-nodi">3. Catalogo dei nodi</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Nodo</th>
+<th>Config / input principali</th>
+<th>Raw tipico</th>
+<th>Control output</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Open page</td>
+<td>url, timeout</td>
+<td>URL finale: str</td>
+<td>Out</td>
+</tr>
+<tr class="even">
+<td>Read</td>
+<td>xpath, Return value, multiple, safe</td>
+<td>Valore o lista, elementi o attributi</td>
+<td>Out</td>
+</tr>
+<tr class="odd">
+<td>Click</td>
+<td>xpath, safe</td>
+<td>Normalmente None</td>
+<td>Out</td>
+</tr>
+<tr class="even">
+<td>Write</td>
+<td>xpath, content, enter</td>
+<td>Normalmente None</td>
+<td>Out</td>
+</tr>
+<tr class="odd">
+<td>Scroll</td>
+<td>xpath, times, safe</td>
+<td>Normalmente None</td>
+<td>Out</td>
+</tr>
+<tr class="even">
+<td>Hover</td>
+<td>xpath, multiple, safe</td>
+<td>Normalmente None</td>
+<td>Out</td>
+</tr>
+<tr class="odd">
+<td>Key press</td>
+<td>xpath, key</td>
+<td>Normalmente None</td>
+<td>Out</td>
+</tr>
+<tr class="even">
+<td>Wait</td>
+<td>seconds</td>
+<td>None</td>
+<td>Out</td>
+</tr>
+<tr class="odd">
+<td>Wait for Enter</td>
+<td>nessun parametro necessario</td>
+<td>None dopo Resume</td>
+<td>Out</td>
+</tr>
+<tr class="even">
+<td>Python</td>
+<td>input personalizzati e run()</td>
+<td>Qualsiasi valore Python</td>
+<td>Out</td>
+</tr>
+<tr class="odd">
+<td>If / Else</td>
+<td>conditionMode, condition/xpath o codice</td>
+<td>bool</td>
+<td>True / False</td>
+</tr>
+<tr class="even">
+<td>While</td>
+<td>condizione, Max iterations</td>
+<td>dict (body/done)</td>
+<td>Body / Done</td>
+</tr>
+<tr class="odd">
+<td>For Each</td>
+<td>items/xpath/times/iterable, Loop variable, Max iterations</td>
+<td>dict (body/done)</td>
+<td>Body / Done</td>
+</tr>
+<tr class="even">
+<td>Iterated</td>
+<td>come For Each, default Range</td>
+<td>dict (body/done)</td>
+<td>Body / Done</td>
+</tr>
+<tr class="odd">
+<td>Break</td>
+<td>Target loop</td>
+<td>None</td>
+<td>Implicito: Done del loop</td>
+</tr>
+<tr class="even">
+<td>Continue</td>
+<td>Target loop</td>
+<td>None</td>
+<td>Implicito: torna al loop</td>
+</tr>
+<tr class="odd">
+<td>Procedure</td>
+<td>input e sottografo</td>
+<td>End interno o dict di output</td>
+<td>Out</td>
+</tr>
+<tr class="even">
+<td>End</td>
+<td>Collect output from, opzionale</td>
+<td>list</td>
+<td>Nessuno: termina il grafo</td>
+</tr>
+</tbody>
+</table>
+<p>I tipi indicati sono il raw tipico; pre-output e schema definiscono
+il valore finale. Alcune operazioni restituite dal motore dipendono
+dall'azione concreta.</p>
+<h2 id="navigazione-e-interazione">Navigazione e interazione</h2>
+<ul>
+<li><strong>Open page:</strong> assegna il campo <code>url</code>
+manualmente o con un collegamento dati; la navigazione usa la stessa
+sessione Chrome. Può cambiare il DOM e invalidare i WebElement
+precedenti.</li>
+<li><strong>Click:</strong> il nodo con <code>safe=False</code> ha un
+comportamento specifico per la paginazione: se il target è
+mancante/disabilitato registra la fine delle pagine invece di cliccare.
+Non confondere questo caso con le garanzie di tutte le altre operazioni
+safe.</li>
+<li><strong>Write:</strong> <code>content</code>, <code>xpath</code>,
+eventuale Enter. La configurazione può essere sovrascritta dal
+pre-input.</li>
+<li><strong>Key press:</strong> ad esempio <code>ENTER</code>,
+<code>TAB</code>, <code>ESCAPE</code>, <code>PAGE_DOWN</code>.</li>
+<li><strong>Scroll:</strong> indica il target (se necessario) e il
+numero di scroll; il risultato non è il contenuto della pagina. Usa Read
+dopo lo scroll.</li>
+<li><strong>Wait:</strong> ritardo esplicito; quando puoi, preferisci
+WebDriverWait per aspettare una condizione vera.</li>
+<li><strong>Wait for Enter:</strong> sospende il worker; il pulsante
+principale diventa Resume. La sessione, gli iteratori e i valori
+rimangono vivi. Puoi interagire manualmente con la finestra Chrome
+visibile; il pannello Browser di Studio può essere occupato durante la
+pausa.</li>
+</ul>
+<h2 id="read-scegliere-cosa-ottenere">Read — scegliere cosa
+ottenere</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Return value</th>
+<th>Multiple</th>
+<th>Output consigliato (senza pre-output)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>text</td>
+<td>no</td>
+<td>str?</td>
+</tr>
+<tr class="even">
+<td>text</td>
+<td>sì</td>
+<td>list[str?]</td>
+</tr>
+<tr class="odd">
+<td>href / src / value / altri attributi</td>
+<td>no</td>
+<td>str?</td>
+</tr>
+<tr class="even">
+<td>href / src / value / altri attributi</td>
+<td>sì</td>
+<td>list[str?]</td>
+</tr>
+<tr class="odd">
+<td>element</td>
+<td>no</td>
+<td>WebElement?</td>
+</tr>
+<tr class="even">
+<td>element</td>
+<td>sì</td>
+<td>list[WebElement]</td>
+</tr>
+</tbody>
+</table>
+<p>Se stai leggendo più link e il tuo XPath seleziona già i tag a,
+imposta Return value = href e Multiple = sì. Non serve necessariamente
+Python.</p>
+<p>Se invece l'XPath seleziona contenitori (div/article), usa Return
+value = element e un pre-output per individuare il link discendente. Lo
+schema Output deve rappresentare il risultato trasformato, non quello
+grezzo.</p>
+<h1 id="python-firme-hook-e-operazioni">4. Python: firme, hook e
+operazioni</h1>
+<h2 id="le-cinque-firme-del-runtime">Le cinque firme del runtime</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Dove</th>
+<th>Firma</th>
+<th>Return richiesto</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Python → Pre-input</td>
+<td>def pre_input(inputs, ctx)</td>
+<td>dict</td>
+</tr>
+<tr class="even">
+<td>Python → Pre-output</td>
+<td>def pre_output(result, inputs, ctx)</td>
+<td>Valore compatibile con Output schema</td>
+</tr>
+<tr class="odd">
+<td>Config del nodo Python</td>
+<td>def run(inputs, ctx)</td>
+<td>Valore compatibile con Output schema</td>
+</tr>
+<tr class="even">
+<td>Condition Python (If/While)</td>
+<td>def condition(ctx, inputs)</td>
+<td>bool, convertito a bool dal runtime</td>
+</tr>
+<tr class="odd">
+<td>Iterable Python (For Each)</td>
+<td>def iterable(ctx, inputs)</td>
+<td>Qualunque iterabile Python</td>
+</tr>
+</tbody>
+</table>
+<p>Puoi omettere gli argomenti non necessari; mantieni i nomi esatti
+quando li dichiari. Non inventare nomi come <code>data</code> al posto
+di <code>inputs</code>. Il runtime riconosce le firme per nome.</p>
+<h2 id="pre-input-trasformare-prima">Pre-input: trasformare prima</h2>
+<p>Input schema: url: str, manual: example.org.</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_input(inputs):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    url <span class="op">=</span> inputs[<span class="st">&quot;url&quot;</span>].strip()</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> url.startswith((<span class="st">&quot;http://&quot;</span>, <span class="st">&quot;https://&quot;</span>)):</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        url <span class="op">=</span> <span class="st">&quot;https://&quot;</span> <span class="op">+</span> url</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    inputs[<span class="st">&quot;url&quot;</span>] <span class="op">=</span> url</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> inputs</span></code></pre></div>
+<p>Puoi anche aggiungere parametri di configurazione dinamici:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_input(inputs, ctx):</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">**</span>inputs,</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;url&quot;</span>: ctx.variables[<span class="st">&quot;base_url&quot;</span>],</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;timeout&quot;</span>: <span class="dv">20</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div>
+<p>Per i nodi Selenium l'operazione riceve la configurazione del nodo
+sovrascritta dai parametri del pre-input. Le nuove chiavi non sono
+sottoposte a una seconda validazione dello schema; devono comunque
+essere valide per l'operazione.</p>
+<h2 id="pre-output-trasformare-dopo">Pre-output: trasformare dopo</h2>
+<p>Read con Return value = text, Multiple = sì. Output: result:
+list[str].</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(result):</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [s.strip() <span class="cf">for</span> s <span class="kw">in</span> result <span class="kw">or</span> [] <span class="cf">if</span> <span class="bu">isinstance</span>(s, <span class="bu">str</span>)]</span></code></pre></div>
+<p>Read con Return value = text. Output: result: dict.</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(result, inputs, ctx):</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;url&quot;</span>: ctx.driver.current_url,</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;xpath&quot;</span>: inputs[<span class="st">&quot;xpath&quot;</span>],</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;value&quot;</span>: result</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div>
+<p><code>inputs</code> qui è il dizionario <strong>dopo
+pre-input</strong>. <code>result</code> è il risultato grezzo reale: non
+è il JSON di anteprima. È possibile ignorare result, usare ctx.variables
+e restituire un altro valore.</p>
+<p><strong>La condizione e la scelta del ramo vengono calcolate prima
+del pre-output.</strong> Nel pre-output dell'If non puoi cambiare il
+ramo già selezionato semplicemente restituendo False; modifica la
+Condition Python.</p>
+<h2 id="operation-python-eseguire-codice">Operation Python: eseguire
+codice</h2>
+<p>Input: items: list[str], Source: node_02.output. Output: result:
+list[dict].</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(inputs, ctx):</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;text&quot;</span>: value, <span class="st">&quot;length&quot;</span>: <span class="bu">len</span>(value)}</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> value <span class="kw">in</span> inputs[<span class="st">&quot;items&quot;</span>]</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    ]</span></code></pre></div>
+<p>Per un nodo puramente procedurale con side-effect, puoi restituire
+None e usare result: None:</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;counter&quot;</span>] <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">None</span></span></code></pre></div>
+<p>Gli import possono essere scritti prima della funzione o al suo
+interno:</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> urllib.parse <span class="im">import</span> urljoin</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(inputs):</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> urljoin(inputs[<span class="st">&quot;base&quot;</span>], inputs[<span class="st">&quot;path&quot;</span>])</span></code></pre></div>
+<p><strong>Il codice viene eseguito localmente, non in sandbox.</strong>
+Importa soltanto codice e pipeline fidati. Le librerie ulteriori devono
+essere installate nello stesso ambiente Python in cui hai avviato
+Studio.</p>
+<h1 id="context-stato-variabili-globali-cronologia">5. Context: stato,
+variabili globali, cronologia</h1>
+<h2 id="mappa-del-contesto">Mappa del contesto</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Espressione</th>
+<th>Cosa contiene</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ctx.driver</td>
+<td>Driver Selenium della sessione corrente</td>
+</tr>
+<tr class="even">
+<td>ctx.scraper</td>
+<td>Istanza Scraper del motore</td>
+</tr>
+<tr class="odd">
+<td>ctx.adapter.url</td>
+<td>URL corrente, stringa vuota se non connesso</td>
+</tr>
+<tr class="even">
+<td>ctx.outputs["node_02"]</td>
+<td>Ultimo output finale del nodo</td>
+</tr>
+<tr class="odd">
+<td>ctx.names["read_11"]</td>
+<td>ID tecnico associato al nome dopo un'esecuzione</td>
+</tr>
+<tr class="even">
+<td>ctx.by_name("read_11")</td>
+<td>Ultimo output finale cercato per nome</td>
+</tr>
+<tr class="odd">
+<td>ctx.history["node_02"]</td>
+<td>Lista delle esecuzioni: tuple (record, valore reale)</td>
+</tr>
+<tr class="even">
+<td>ctx.variables</td>
+<td>Dizionario condiviso in memoria</td>
+</tr>
+<tr class="odd">
+<td>ctx.inputs</td>
+<td>Input di progetto (o di Procedure nello scope interno)</td>
+</tr>
+<tr class="even">
+<td>ctx.loop</td>
+<td>Loop più interno, oppure None</td>
+</tr>
+<tr class="odd">
+<td>ctx.loops</td>
+<td>Lista dei loop attivi: esterno → interno</td>
+</tr>
+<tr class="even">
+<td>ctx.loop.item</td>
+<td>Item corrente del For Each</td>
+</tr>
+<tr class="odd">
+<td>ctx.loop.index</td>
+<td>Numero dell'iterazione, 0-based</td>
+</tr>
+<tr class="even">
+<td>ctx.loop.id / name</td>
+<td>ID del loop / nome della variabile del loop</td>
+</tr>
+<tr class="odd">
+<td>ctx.xpath(xpath)</td>
+<td>Lista di WebElement trovati dall'adapter</td>
+</tr>
+<tr class="even">
+<td>ctx.exists(xpath)</td>
+<td>True se esistono match</td>
+</tr>
+<tr class="odd">
+<td>ctx.exists(xpath, enabled=True)</td>
+<td>True se almeno un match è abilitato e non aria-disabled=true</td>
+</tr>
+<tr class="even">
+<td>ctx.page_available</td>
+<td>Indicatore di paginazione gestito dal motore</td>
+</tr>
+</tbody>
+</table>
+<h2 id="variabili-condivise-equivalenti-pratici-delle-globali">Variabili
+condivise — equivalenti pratici delle globali</h2>
+<p>Usa <code>ctx.variables</code>, <strong>non</strong> una variabile
+Python <code>global</code> se vuoi condividerla fra nodi: il runtime
+ricrea il namespace del codice a ogni hook.</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;count&quot;</span>] <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;urls&quot;</span>] <span class="op">=</span> <span class="bu">set</span>()</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;records&quot;</span>] <span class="op">=</span> []</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;base_url&quot;</span>] <span class="op">=</span> <span class="st">&quot;https://example.org&quot;</span></span></code></pre></div>
+<p>Aggiornare e leggere:</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(result, ctx):</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;count&quot;</span>] <span class="op">=</span> ctx.variables.get(<span class="st">&quot;count&quot;</span>, <span class="dv">0</span>) <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    ctx.variables.setdefault(<span class="st">&quot;urls&quot;</span>, <span class="bu">set</span>()).update(result <span class="kw">or</span> [])</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    ctx.variables.setdefault(<span class="st">&quot;records&quot;</span>, []).append({</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;page&quot;</span>: ctx.driver.current_url,</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;count&quot;</span>: <span class="bu">len</span>(result <span class="kw">or</span> [])</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    })</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> result</span></code></pre></div>
+<p>Un altro nodo riceve una variabile attraverso Input schema: name
+count, type int, Source <code>variables.count</code>.</p>
+<p>Oppure da Python:</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;count&quot;</span>: ctx.variables.get(<span class="st">&quot;count&quot;</span>, <span class="dv">0</span>),</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;urls&quot;</span>: <span class="bu">list</span>(ctx.variables.get(<span class="st">&quot;urls&quot;</span>, <span class="bu">set</span>()))</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div>
+<p>Eliminazione e reset:</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>ctx.variables.pop(<span class="st">&quot;urls&quot;</span>, <span class="va">None</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>ctx.variables[<span class="st">&quot;urls&quot;</span>] <span class="op">=</span> <span class="bu">set</span>()</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>ctx.variables[<span class="st">&quot;count&quot;</span>] <span class="op">=</span> <span class="dv">0</span></span></code></pre></div>
+<p>Un set è un oggetto valido dentro ctx.variables; se vuoi esportarlo
+come risultato tipizzato list[str], convertilo in lista.</p>
+<p><strong>Durata:</strong> Run pipeline e Run until creano un nuovo
+contesto. Run node e Run from conservano quello corrente. Resume
+continua la stessa esecuzione. Le variabili non sono persistite nel JSON
+della pipeline. Le Procedure condividono il dizionario variables con il
+chiamante, ma possiedono output, history e input propri.</p>
+<h2 id="ultimo-output-vs-cronologia">Ultimo output vs cronologia</h2>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Valore finale più recente; richiede che il nodo sia stato eseguito.</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>last <span class="op">=</span> ctx.by_name(<span class="st">&quot;read_11&quot;</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Accesso diretto per ID.</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>last <span class="op">=</span> ctx.outputs[<span class="st">&quot;node_10&quot;</span>]</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Accesso difensivo: se il nome non è ancora conosciuto, restituisce [].</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>node_id <span class="op">=</span> ctx.names.get(<span class="st">&quot;read_11&quot;</span>)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>last <span class="op">=</span> ctx.outputs.get(node_id, [])</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>history <span class="op">=</span> ctx.history.get(node_id, [])</span></code></pre></div>
+<p>La cronologia non è una lista di soli output, ma una lista di
+tuple:</p>
+<pre class="text"><code>history = [
+    (record_1, output_reale_1),
+    (record_2, output_reale_2),
+    ...
+]</code></pre>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>    node_id <span class="op">=</span> ctx.names.get(<span class="st">&quot;read_11&quot;</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    history <span class="op">=</span> ctx.history.get(node_id, [])</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Numero di esecuzioni</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    runs <span class="op">=</span> <span class="bu">len</span>(history)</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Somma delle lunghezze (duplicati inclusi)</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> <span class="bu">sum</span>(<span class="bu">len</span>(values) <span class="cf">for</span> _, values <span class="kw">in</span> history)</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Lista di liste: mantiene il confine tra esecuzioni</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>    batches <span class="op">=</span> [values <span class="cf">for</span> _, values <span class="kw">in</span> history]</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;runs&quot;</span>: runs, <span class="st">&quot;total&quot;</span>: total, <span class="st">&quot;batches&quot;</span>: batches}</span></code></pre></div>
+<p>I metadati del record includono <code>node</code>, <code>name</code>,
+<code>branch</code>, <code>input</code>, <code>raw</code>,
+<code>result</code>, <code>loop</code>, <code>url</code>,
+<code>time</code>. Il secondo elemento della tupla è il valore Python
+effettivo; i dati nel record sono anteprime serializzabili.</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> record, value <span class="kw">in</span> history:</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(record[<span class="st">&quot;url&quot;</span>], record[<span class="st">&quot;branch&quot;</span>], record[<span class="st">&quot;time&quot;</span>])</span></code></pre></div>
+<p>Se restituisci un oggetto mutabile e poi lo modifichi, lo storico può
+mantenere lo stesso riferimento. Se vuoi salvare uno snapshot
+indipendente, usa una copia (ad es. lista di stringhe:
+<code>list(values)</code>; per strutture JSON annidate:
+<code>copy.deepcopy(value)</code>). Non usare deepcopy alla cieca sui
+WebElement.</p>
+<h2 id="reset-della-history-di-un-singolo-nodo">Reset della history di
+un singolo nodo</h2>
+<p>Nodo Python temporaneo, eseguito <strong>una sola volta con Run
+node</strong>; Output result: dict.</p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    node_id <span class="op">=</span> ctx.names.get(<span class="st">&quot;read_11&quot;</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    removed <span class="op">=</span> ctx.history.pop(node_id, [])</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    ctx.variables.pop(<span class="st">&quot;unique_urls&quot;</span>, <span class="va">None</span>)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;removed&quot;</span>: <span class="bu">len</span>(removed)}</span></code></pre></div>
+<p>Questo modifica la cronologia reale del runtime. La cronologia
+mostrata nella UI è una copia aggiornata dal server e non viene
+necessariamente svuotata dalla modifica Python. L'ultimo output in
+ctx.outputs rimane; rimuovilo esplicitamente con
+<code>ctx.outputs.pop(node_id, None)</code> solo se vuoi invalidarlo e
+sei sicuro delle dipendenze.</p>
+<p>Il pulsante Clear nei log non cancella automaticamente gli output né
+ctx.history.</p>
+<h1 id="if-while-e-for-each">6. If, While e For Each</h1>
+<h2 id="if-else">If / Else</h2>
+<pre class="text"><code>[Read]
+   │
+   ▼
+ [If]
+  ├─ True  ──▶ [Click / Next page]
+  └─ False ──▶ [End]</code></pre>
+<p>Condition source:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Modalità</th>
+<th>Significato</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>XPath / Selenium (exists)</td>
+<td>Esiste almeno un elemento</td>
+</tr>
+<tr class="even">
+<td>XPath / Selenium (enabled)</td>
+<td>Esiste un elemento abilitato, non aria-disabled=true</td>
+</tr>
+<tr class="odd">
+<td>Input (truthy)</td>
+<td>Converte il parametro condition in bool</td>
+</tr>
+<tr class="even">
+<td>Python (custom)</td>
+<td>Esegue condition(ctx, inputs)</td>
+</tr>
+<tr class="odd">
+<td>Page available</td>
+<td>Controlla il flag di paginazione del click opzionale</td>
+</tr>
+</tbody>
+</table>
+<p>Esempio Code:</p>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> condition(ctx, inputs):</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ctx.exists(<span class="st">&quot;//button[@aria-label=&#39;Next&#39;]&quot;</span>, enabled<span class="op">=</span><span class="va">True</span>)</span></code></pre></div>
+<p>Output normale result: bool. Il runtime seleziona True o False in
+base alla condizione.</p>
+<h2 id="while">While</h2>
+<pre class="text"><code>                   ┌───────────────────────────────┐
+                   ▼                               │
+                 [While]                           │
+                 Body ├──▶ [Read] → [Scroll] → [Wait]
+                 Done └──▶ [End]</code></pre>
+<p>Dopo l'ultimo nodo del Body, collega il suo control output al pallino
+control input del While. La Condition viene valutata prima di entrare e
+a ogni ritorno. Quando restituisce False, si percorre Done.</p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> condition(ctx, inputs):</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ctx.variables.get(<span class="st">&quot;count&quot;</span>, <span class="dv">0</span>) <span class="op">&lt;</span> <span class="dv">100</span></span></code></pre></div>
+<p>Attenzione: se il Body non incrementa o modifica count, il ciclo non
+terminerà per quella condizione. Imposta Max iterations come protezione.
+Raggiungere il limite mentre la condizione è ancora vera produce un
+errore, non un'uscita Done.</p>
+<h3 id="contare-url-unici-dalle-esecuzioni-di-read">Contare URL unici
+dalle esecuzioni di Read</h3>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> condition(ctx, inputs):</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    node_id <span class="op">=</span> ctx.names.get(<span class="st">&quot;read_11&quot;</span>)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    unique <span class="op">=</span> <span class="bu">set</span>()</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _, values <span class="kw">in</span> ctx.history.get(node_id, []):</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>        unique.update(v <span class="cf">for</span> v <span class="kw">in</span> values <span class="cf">if</span> <span class="bu">isinstance</span>(v, <span class="bu">str</span>))</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;unique_urls&quot;</span>] <span class="op">=</span> unique</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">len</span>(unique) <span class="op">&lt;</span> <span class="dv">100</span></span></code></pre></div>
+<p>Questo ricostruisce il set da tutta la cronologia del nodo. Utile se
+la cronologia è già disponibile. Per loop annidati o molte iterazioni,
+preferisci il set incrementale nel pre-output del Read e inizializzalo a
+ogni nuovo gruppo di lavoro; vedi il caso completo nella sezione 9.</p>
+<h2 id="for-each">For Each</h2>
+<pre class="text"><code>[Read URLs] ── data ──▶ items
+     │                    │
+     ▼                    ▼
+ [For Each] Body ──▶ [Open page] ──▶ [Read / Python]
+     ▲                   url = loop.item           │
+     └─────────────────────────────────────────────┘
+     Done ──▶ [End]</code></pre>
+<h3 id="iterable-source">Iterable source</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Modalità</th>
+<th>Configurazione</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Input list / previous output</td>
+<td>Campo items: list, Source node_02.output</td>
+</tr>
+<tr class="even">
+<td>XPath / Selenium WebElements</td>
+<td>xpath; item = WebElement</td>
+</tr>
+<tr class="odd">
+<td>Range (N iterations)</td>
+<td>times = N; item = 0,1,...,N-1</td>
+</tr>
+<tr class="even">
+<td>Python iterable (custom)</td>
+<td>Funzione iterable(ctx, inputs)</td>
+</tr>
+</tbody>
+</table>
+<p>Esempio Python iterable:</p>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> iterable(ctx, inputs):</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (url <span class="cf">for</span> url <span class="kw">in</span> inputs[<span class="st">&quot;items&quot;</span>] <span class="cf">if</span> <span class="bu">isinstance</span>(url, <span class="bu">str</span>))</span></code></pre></div>
+<p>Oppure, per iterare una paginazione su URL:</p>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> iterable(inputs):</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f&quot;https://example.org/catalog?page=</span><span class="sc">{</span>i<span class="sc">}</span><span class="ss">&quot;</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, inputs[<span class="st">&quot;pages&quot;</span>] <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>    ]</span></code></pre></div>
+<p>Nel Body di For Each, il campo manuale url del nodo Open page va
+sostituito da Source <code>loop.item</code>, non da
+<code>loops.item</code>.</p>
+<p>In codice:</p>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;item&quot;</span>: ctx.loop.item,</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;index&quot;</span>: ctx.loop.index</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div>
+<p>Il For Each crea l'iteratore all'ingresso del loop; a ogni ritorno
+avanza di un elemento. Non rigenera automaticamente la lista Selenium
+per ogni iterazione. Se la pagina cambia, i WebElement già acquisiti
+possono diventare stale: meglio trasformarli in URL o ID stabili prima
+della navigazione.</p>
+<h2 id="output-dei-loop">Output dei loop</h2>
+<p>Il raw di While / For Each / Iterated è diverso a seconda del
+ramo:</p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;index&quot;</span><span class="fu">:</span> <span class="dv">0</span><span class="fu">,</span> <span class="dt">&quot;item&quot;</span><span class="fu">:</span> <span class="st">&quot;https://example.org/profile&quot;</span><span class="fu">}</span></span></code></pre></div>
+<p>Durante Body, item è l'elemento corrente (per While è None). Alla
+normale uscita Done:</p>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;iterations&quot;</span><span class="fu">:</span> <span class="dv">6</span><span class="fu">}</span></span></code></pre></div>
+<p>Il risultato finale NON raccoglie automaticamente gli output del
+Body. Usa la cronologia dei nodi interni o una variabile condivisa. Lo
+schema predefinito è result: dict.</p>
+<p>Per distinguere Body/Done nel pre-output del loop usa la forma del
+raw:</p>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(result, ctx):</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">&quot;iterations&quot;</span> <span class="kw">in</span> result:</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">&quot;iterations&quot;</span>: result[<span class="st">&quot;iterations&quot;</span>]}</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> result</span></code></pre></div>
+<p>Se usi Break, il runtime salta direttamente al collegamento Done del
+loop, senza necessariamente produrre il normale record finale del loop.
+Non basare una raccolta su quel record se usi Break.</p>
+<h2 id="loop-annidati">Loop annidati</h2>
+<pre class="text"><code>[For Each profile] Body ──▶ [Open page] ──▶ [While]
+          ▲                                  │ Body
+          │                                  ▼
+          │                              [Read / Scroll]
+          │                                  │
+          │                              (torna al While)
+          │                                  │ Done
+          └─────────────────────────── [Python: raccolta]
+          Done ──▶ [End]</code></pre>
+<p>Dentro il While, <code>ctx.loop</code> è il While (item = None), non
+il For Each esterno. Per ottenere un loop esterno:</p>
+<div class="sourceCode" id="cb36"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>    outer <span class="op">=</span> ctx.loops[<span class="dv">0</span>]</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;profile&quot;</span>: outer.item, <span class="st">&quot;index&quot;</span>: outer.index}</span></code></pre></div>
+<p>Se conosci l'ID, puoi essere più preciso:
+<code>next((l for l in ctx.loops if l.id == "node_08"), None)</code>.
+Oppure salva il profilo corrente in ctx.variables prima di entrare nel
+While.</p>
+<h2 id="break-e-continue">Break e Continue</h2>
+<ul>
+<li>Break: termina il loop specificato da Target loop e passa alla sua
+uscita Done.</li>
+<li>Continue: salta il resto del body e ritorna al loop per la prossima
+iterazione.</li>
+<li>Target loop vuoto = loop attivo più interno.</li>
+<li>Questi nodi non richiedono un collegamento di controllo in
+uscita.</li>
+<li>Eseguili all'interno di un flusso con loop attivo; Run node non li
+può simulare isolatamente.</li>
+</ul>
+<h1 id="end-raccolte-e-strutture-di-output">7. End, raccolte e strutture
+di output</h1>
+<p>End termina il grafo. Con <code>Collect output from → read_11</code>
+raccoglie tutti i valori di tutte le esecuzioni di quel nodo. Se ogni
+valore è una lista, la concatena di un livello; se non è una lista,
+inserisce il valore come singolo elemento.</p>
+<pre class="text"><code>read_11: [&quot;a&quot;,&quot;b&quot;]
+read_11: [&quot;b&quot;,&quot;c&quot;]
+
+End con Collect: [&quot;a&quot;,&quot;b&quot;,&quot;b&quot;,&quot;c&quot;]</code></pre>
+<p><strong>Collect non deduplica.</strong> Lasciando il campo vuoto, il
+raw di End è la lista degli ultimi output di tutti i nodi eseguiti nel
+contesto (non una raccolta automaticamente limitata ai Read). Il
+pre-output può ignorare questo raw e costruire ciò che serve.</p>
+<h2 id="ricette-di-raccolta">Ricette di raccolta</h2>
+<h3 id="lista-piatta-unica-mantiene-lordine">1 — Lista piatta unica
+(mantiene l'ordine)</h3>
+<p>End, Collect read_11, output result: list[str].</p>
+<div class="sourceCode" id="cb38"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(result):</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">list</span>(<span class="bu">dict</span>.fromkeys(</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>        value <span class="cf">for</span> value <span class="kw">in</span> result <span class="cf">if</span> <span class="bu">isinstance</span>(value, <span class="bu">str</span>)</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>    ))</span></code></pre></div>
+<h3 id="usa-una-variabile-del-runtime">2 — Usa una variabile del
+runtime</h3>
+<p>End, Collect non necessario, output result: list[str].</p>
+<div class="sourceCode" id="cb39"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(ctx):</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">list</span>(ctx.variables.get(<span class="st">&quot;unique_urls&quot;</span>, <span class="bu">set</span>()))</span></code></pre></div>
+<p>Il set non garantisce l'ordine dei valori. Per ordine di prima
+apparizione, accumula in un dizionario usando le chiavi come insieme
+ordinato, oppure deduplica una lista con dict.fromkeys.</p>
+<h3 id="lista-di-liste-non-appiattire">3 — Lista di liste (non
+appiattire)</h3>
+<p>End, Collect non necessario, output result: list. Il runtime supporta
+anche list[list[str]].</p>
+<div class="sourceCode" id="cb40"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(ctx):</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>    node_id <span class="op">=</span> ctx.names.get(<span class="st">&quot;python_19&quot;</span>)</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [values <span class="cf">for</span> _, values <span class="kw">in</span> ctx.history.get(node_id, [])]</span></code></pre></div>
+<div class="sourceCode" id="cb41"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="ot">[</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>  <span class="ot">[</span><span class="st">&quot;a1&quot;</span><span class="ot">,</span> <span class="st">&quot;a2&quot;</span><span class="ot">],</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  <span class="ot">[</span><span class="st">&quot;b1&quot;</span><span class="ot">,</span> <span class="st">&quot;b2&quot;</span><span class="ot">,</span> <span class="st">&quot;b3&quot;</span><span class="ot">]</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a><span class="ot">]</span></span></code></pre></div>
+<h3 id="lista-di-oggetti-associata-al-profilo">4 — Lista di oggetti
+associata al profilo</h3>
+<p>Python alla fine del body del For Each, output result: dict.</p>
+<div class="sourceCode" id="cb42"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;profile&quot;</span>: ctx.loop.item,</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;urls&quot;</span>: <span class="bu">list</span>(ctx.variables.get(<span class="st">&quot;unique_urls&quot;</span>, <span class="bu">set</span>()))</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div>
+<p>End: Collect output from → quel nodo Python; output result:
+list[dict].</p>
+<div class="sourceCode" id="cb43"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="ot">[</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">{</span><span class="dt">&quot;profile&quot;</span><span class="fu">:</span> <span class="st">&quot;https://example.org/u/a&quot;</span><span class="fu">,</span> <span class="dt">&quot;urls&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;a1&quot;</span><span class="ot">,</span> <span class="st">&quot;a2&quot;</span><span class="ot">]</span><span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">{</span><span class="dt">&quot;profile&quot;</span><span class="fu">:</span> <span class="st">&quot;https://example.org/u/b&quot;</span><span class="fu">,</span> <span class="dt">&quot;urls&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;b1&quot;</span><span class="ot">,</span> <span class="st">&quot;b2&quot;</span><span class="ot">]</span><span class="fu">}</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a><span class="ot">]</span></span></code></pre></div>
+<p>È spesso preferibile a una lista di liste: non perde il legame con il
+profilo sorgente.</p>
+<h1 id="selenium-e-xpath-codice-da-copiare">8. Selenium e XPath — codice
+da copiare</h1>
+<p>Tutto il codice può essere usato dentro run(), pre_input(),
+pre_output(), condition() o iterable(), se appropriato alla fase. I
+frammenti senza def vanno inseriti nelle funzioni; aggiungi gli import
+della sezione seguente quando servono. I blocchi completi con def
+possono essere copiati nel relativo editor. Usa il driver già
+disponibile: <strong>non creare un nuovo
+webdriver.Chrome()</strong>.</p>
+<h2 id="import-standard">Import standard</h2>
+<div class="sourceCode" id="cb44"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.common.by <span class="im">import</span> By</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.common.keys <span class="im">import</span> Keys</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.common.action_chains <span class="im">import</span> ActionChains</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.support.ui <span class="im">import</span> WebDriverWait, Select</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.support <span class="im">import</span> expected_conditions <span class="im">as</span> EC</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.common.exceptions <span class="im">import</span> (</span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>    NoSuchElementException,</span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a>    StaleElementReferenceException,</span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>    TimeoutException,</span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<h2 id="localizzare-elementi">Localizzare elementi</h2>
+<div class="sourceCode" id="cb45"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>driver <span class="op">=</span> ctx.driver</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Uno: solleva NoSuchElementException se assente.</span></span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>el <span class="op">=</span> driver.find_element(By.XPATH, <span class="st">&quot;//main//h2&quot;</span>)</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Molti: [] se non trova nulla.</span></span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a>elements <span class="op">=</span> driver.find_elements(By.XPATH, <span class="st">&quot;//article&quot;</span>)</span>
+<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-9"><a href="#cb45-9" aria-hidden="true" tabindex="-1"></a><span class="co"># CSS, ID, NAME</span></span>
+<span id="cb45-10"><a href="#cb45-10" aria-hidden="true" tabindex="-1"></a>button <span class="op">=</span> driver.find_element(By.CSS_SELECTOR, <span class="st">&quot;button.next&quot;</span>)</span>
+<span id="cb45-11"><a href="#cb45-11" aria-hidden="true" tabindex="-1"></a>field <span class="op">=</span> driver.find_element(By.ID, <span class="st">&quot;search&quot;</span>)</span>
+<span id="cb45-12"><a href="#cb45-12" aria-hidden="true" tabindex="-1"></a>field <span class="op">=</span> driver.find_element(By.NAME, <span class="st">&quot;q&quot;</span>)</span>
+<span id="cb45-13"><a href="#cb45-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-14"><a href="#cb45-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Contesto di un WebElement: ricerca RELATIVA.</span></span>
+<span id="cb45-15"><a href="#cb45-15" aria-hidden="true" tabindex="-1"></a>links <span class="op">=</span> el.find_elements(By.XPATH, <span class="st">&quot;.//a&quot;</span>)</span></code></pre></div>
+<h2 id="assi-xpath-e-filtri">Assi XPath e filtri</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>XPath</th>
+<th>Significato</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>/html/body/main</code></td>
+<td>Percorso assoluto dalla radice</td>
+</tr>
+<tr class="even">
+<td><code>//article</code></td>
+<td>Article nel documento</td>
+</tr>
+<tr class="odd">
+<td><code>./a o ./child::a</code></td>
+<td>Figlio diretto a</td>
+</tr>
+<tr class="even">
+<td><code>./*</code></td>
+<td>Qualsiasi figlio diretto</td>
+</tr>
+<tr class="odd">
+<td><code>./*/a</code></td>
+<td>a dopo esattamente un livello intermedio</td>
+</tr>
+<tr class="even">
+<td><code>.//a o ./descendant::a</code></td>
+<td>a a qualsiasi profondità sotto l'elemento</td>
+</tr>
+<tr class="odd">
+<td><code>./self::a</code></td>
+<td>L'elemento stesso, se è a</td>
+</tr>
+<tr class="even">
+<td><code>./descendant-or-self::a</code></td>
+<td>Discendenti a più l'elemento stesso, se a</td>
+</tr>
+<tr class="odd">
+<td><code>./parent::*</code></td>
+<td>Genitore dell'elemento</td>
+</tr>
+<tr class="even">
+<td><code>./ancestor::article</code></td>
+<td>Antenati article</td>
+</tr>
+<tr class="odd">
+<td><code>./following-sibling::div[1]</code></td>
+<td>Primo div fratello successivo</td>
+</tr>
+<tr class="even">
+<td><code>//a[@href]</code></td>
+<td>Link dotati dell'attributo href</td>
+</tr>
+<tr class="odd">
+<td><code>//a[contains(@href,'/p/')]</code></td>
+<td>Link il cui href contiene /p/</td>
+</tr>
+<tr class="even">
+<td><code>//div[@role='button']</code></td>
+<td>Attributo esatto</td>
+</tr>
+<tr class="odd">
+<td><code>//span[normalize-space(.)='Next']</code></td>
+<td>Testo normalizzato uguale a Next</td>
+</tr>
+<tr class="even">
+<td><code>//article[position()=1 or position()=3]</code></td>
+<td>Prima e terza posizione del relativo passo</td>
+</tr>
+<tr class="odd">
+<td><code>(//article)[1]</code></td>
+<td>Primo article dell'intero risultato</td>
+</tr>
+<tr class="even">
+<td><code>//div[@id='main']/child::*</code></td>
+<td>Tutti i figli diretti di quel div</td>
+</tr>
+</tbody>
+</table>
+<p>Per cercare una classe come token completo:
+<code>//div[contains(concat(' ',normalize-space(@class),' '),' card ')]</code>.
+Evita <code>contains(@class,'card')</code> se potrebbe corrispondere
+anche a un'altra classe (es. postcard).</p>
+<p><strong>Fondamentale:</strong> dentro un WebElement usa
+<code>.//a</code>, non <code>//a</code>: quest'ultimo parte dal
+documento e non limita necessariamente la ricerca al contenitore.</p>
+<p>XPath Picker usa il generatore condiviso con l'estensione Chrome.
+Verifica sempre copertura, corrispondenze extra e struttura della
+pagina; i percorsi posizionali dipendono dall'ordine del DOM. Il JSON
+delle label esportato dall'estensione è importabile in Studio.</p>
+<h2 id="leggere-testo-proprietà-attributi">Leggere testo, proprietà,
+attributi</h2>
+<div class="sourceCode" id="cb46"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>text <span class="op">=</span> el.text                         <span class="co"># testo visibile</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>text_content <span class="op">=</span> el.get_attribute(<span class="st">&quot;textContent&quot;</span>)</span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>href <span class="op">=</span> el.get_attribute(<span class="st">&quot;href&quot;</span>)         <span class="co"># URL risolto, può essere None</span></span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>raw_href <span class="op">=</span> el.get_dom_attribute(<span class="st">&quot;href&quot;</span>) <span class="co"># valore dell&#39;attributo DOM</span></span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>tag <span class="op">=</span> el.tag_name</span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a>available <span class="op">=</span> el.is_displayed()</span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a>enabled <span class="op">=</span> el.is_enabled()</span>
+<span id="cb46-8"><a href="#cb46-8" aria-hidden="true" tabindex="-1"></a>selected <span class="op">=</span> el.is_selected()</span></code></pre></div>
+<p>Per leggere tutti gli href da una lista di WebElement
+contenitori:</p>
+<div class="sourceCode" id="cb47"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.common.by <span class="im">import</span> By</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(result):</span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>    urls <span class="op">=</span> []</span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> el <span class="kw">in</span> result <span class="kw">or</span> []:</span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> el <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb47-7"><a href="#cb47-7" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span></span>
+<span id="cb47-8"><a href="#cb47-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> a <span class="kw">in</span> el.find_elements(By.XPATH, <span class="st">&quot;.//a[@href]&quot;</span>):</span>
+<span id="cb47-9"><a href="#cb47-9" aria-hidden="true" tabindex="-1"></a>            href <span class="op">=</span> a.get_attribute(<span class="st">&quot;href&quot;</span>)</span>
+<span id="cb47-10"><a href="#cb47-10" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> href:</span>
+<span id="cb47-11"><a href="#cb47-11" aria-hidden="true" tabindex="-1"></a>                urls.append(href)</span>
+<span id="cb47-12"><a href="#cb47-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> urls</span></code></pre></div>
+<p>Output schema: result: list[str].</p>
+<h3 id="filtrare-p-o-reel-qualsiasi-profondità">Filtrare /p/ o /reel/,
+qualsiasi profondità</h3>
+<div class="sourceCode" id="cb48"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.common.by <span class="im">import</span> By</span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(result):</span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>    xpath <span class="op">=</span> (</span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;.//a[contains(@href, &#39;/p/&#39;) or &quot;</span></span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;contains(@href, &#39;/reel/&#39;)]&quot;</span></span>
+<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a>    urls <span class="op">=</span> []</span>
+<span id="cb48-9"><a href="#cb48-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> el <span class="kw">in</span> result <span class="kw">or</span> []:</span>
+<span id="cb48-10"><a href="#cb48-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> el <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb48-11"><a href="#cb48-11" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span></span>
+<span id="cb48-12"><a href="#cb48-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> a <span class="kw">in</span> el.find_elements(By.XPATH, xpath):</span>
+<span id="cb48-13"><a href="#cb48-13" aria-hidden="true" tabindex="-1"></a>            href <span class="op">=</span> a.get_attribute(<span class="st">&quot;href&quot;</span>)</span>
+<span id="cb48-14"><a href="#cb48-14" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> href:</span>
+<span id="cb48-15"><a href="#cb48-15" aria-hidden="true" tabindex="-1"></a>                urls.append(href)</span>
+<span id="cb48-16"><a href="#cb48-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> urls</span></code></pre></div>
+<p>Se il Read potrebbe avere restituito direttamente un a, includi anche
+l'asse self:</p>
+<div class="sourceCode" id="cb49"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>xpath <span class="op">=</span> (</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;self::a[contains(@href, &#39;/p/&#39;) or contains(@href, &#39;/reel/&#39;)]&quot;</span></span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot; | .//a[contains(@href, &#39;/p/&#39;) or contains(@href, &#39;/reel/&#39;)]&quot;</span></span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p>Oppure seleziona direttamente gli a nel nodo Read con un XPath
+completo e Return value = href, quando possibile: eviti una ricerca
+Selenium per ogni contenitore.</p>
+<h2 id="aspettare-dinamicamente">Aspettare dinamicamente</h2>
+<div class="sourceCode" id="cb50"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>driver <span class="op">=</span> ctx.driver</span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>wait <span class="op">=</span> WebDriverWait(driver, <span class="dv">10</span>)</span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>locator <span class="op">=</span> (By.XPATH, <span class="st">&quot;//button[@aria-label=&#39;Next&#39;]&quot;</span>)</span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>button <span class="op">=</span> wait.until(EC.presence_of_element_located(locator))</span>
+<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a>button <span class="op">=</span> wait.until(EC.visibility_of_element_located(locator))</span>
+<span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a>button <span class="op">=</span> wait.until(EC.element_to_be_clickable(locator))</span>
+<span id="cb50-8"><a href="#cb50-8" aria-hidden="true" tabindex="-1"></a>items <span class="op">=</span> wait.until(EC.presence_of_all_elements_located(</span>
+<span id="cb50-9"><a href="#cb50-9" aria-hidden="true" tabindex="-1"></a>    (By.XPATH, <span class="st">&quot;//main//article&quot;</span>)</span>
+<span id="cb50-10"><a href="#cb50-10" aria-hidden="true" tabindex="-1"></a>))</span></code></pre></div>
+<p>La condizione presence significa che il nodo è nel DOM, non
+necessariamente visibile o cliccabile. presence_of_all_elements_located
+non garantisce che una lista infinita sia stata caricata completamente:
+aspetta un cambiamento significativo per il tuo caso.</p>
+<div class="sourceCode" id="cb51"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.common.by <span class="im">import</span> By</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.support.ui <span class="im">import</span> WebDriverWait</span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.support <span class="im">import</span> expected_conditions <span class="im">as</span> EC</span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>    driver <span class="op">=</span> ctx.driver</span>
+<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a>    old_url <span class="op">=</span> driver.current_url</span>
+<span id="cb51-8"><a href="#cb51-8" aria-hidden="true" tabindex="-1"></a>    driver.find_element(By.XPATH, <span class="st">&quot;//a[@rel=&#39;next&#39;]&quot;</span>).click()</span>
+<span id="cb51-9"><a href="#cb51-9" aria-hidden="true" tabindex="-1"></a>    WebDriverWait(driver, <span class="dv">10</span>).until(EC.url_changes(old_url))</span>
+<span id="cb51-10"><a href="#cb51-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> driver.current_url</span></code></pre></div>
+<p>Per aspettare più elementi dopo uno scroll:</p>
+<div class="sourceCode" id="cb52"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.common.by <span class="im">import</span> By</span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.support.ui <span class="im">import</span> WebDriverWait</span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.common.exceptions <span class="im">import</span> TimeoutException</span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a>    driver <span class="op">=</span> ctx.driver</span>
+<span id="cb52-7"><a href="#cb52-7" aria-hidden="true" tabindex="-1"></a>    xpath <span class="op">=</span> <span class="st">&quot;//article&quot;</span></span>
+<span id="cb52-8"><a href="#cb52-8" aria-hidden="true" tabindex="-1"></a>    previous <span class="op">=</span> <span class="bu">len</span>(driver.find_elements(By.XPATH, xpath))</span>
+<span id="cb52-9"><a href="#cb52-9" aria-hidden="true" tabindex="-1"></a>    driver.execute_script(<span class="st">&quot;window.scrollBy(0, window.innerHeight)&quot;</span>)</span>
+<span id="cb52-10"><a href="#cb52-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb52-11"><a href="#cb52-11" aria-hidden="true" tabindex="-1"></a>        WebDriverWait(driver, <span class="dv">8</span>).until(</span>
+<span id="cb52-12"><a href="#cb52-12" aria-hidden="true" tabindex="-1"></a>            <span class="kw">lambda</span> d: <span class="bu">len</span>(d.find_elements(By.XPATH, xpath)) <span class="op">&gt;</span> previous</span>
+<span id="cb52-13"><a href="#cb52-13" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb52-14"><a href="#cb52-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">True</span></span>
+<span id="cb52-15"><a href="#cb52-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> TimeoutException:</span>
+<span id="cb52-16"><a href="#cb52-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">False</span></span></code></pre></div>
+<p>Output: bool. Su liste virtualizzate il numero di elementi nel DOM
+può rimanere costante anche se i contenuti cambiano; confronta, in quel
+caso, gli ID o gli URL raccolti.</p>
+<h2 id="click-input-tastiera-e-hover">Click, input, tastiera e
+hover</h2>
+<div class="sourceCode" id="cb53"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>el.click()</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>el.clear()</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>el.send_keys(<span class="st">&quot;testo&quot;</span>)</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>el.send_keys(Keys.ENTER)</span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>el.send_keys(Keys.CONTROL, <span class="st">&quot;a&quot;</span>)</span>
+<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>el.send_keys(Keys.TAB)</span>
+<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a>ActionChains(ctx.driver).move_to_element(el).perform()</span>
+<span id="cb53-9"><a href="#cb53-9" aria-hidden="true" tabindex="-1"></a>ActionChains(ctx.driver).double_click(el).perform()</span>
+<span id="cb53-10"><a href="#cb53-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-11"><a href="#cb53-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Selezione per &lt;select&gt; HTML nativo</span></span>
+<span id="cb53-12"><a href="#cb53-12" aria-hidden="true" tabindex="-1"></a>Select(el).select_by_visible_text(<span class="st">&quot;Italia&quot;</span>)</span></code></pre></div>
+<h2 id="scroll-e-javascript">Scroll e JavaScript</h2>
+<div class="sourceCode" id="cb54"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>driver <span class="op">=</span> ctx.driver</span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>driver.execute_script(<span class="st">&quot;window.scrollBy(0, 700)&quot;</span>)</span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>driver.execute_script(<span class="st">&quot;window.scrollTo(0, document.body.scrollHeight)&quot;</span>)</span>
+<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a>driver.execute_script(</span>
+<span id="cb54-5"><a href="#cb54-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;arguments[0].scrollIntoView({block: &#39;center&#39;})&quot;</span>, el</span>
+<span id="cb54-6"><a href="#cb54-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb54-7"><a href="#cb54-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Altezza pagina e testo: preferisci l&#39;API Selenium dove possibile.</span></span>
+<span id="cb54-8"><a href="#cb54-8" aria-hidden="true" tabindex="-1"></a>height <span class="op">=</span> driver.execute_script(<span class="st">&quot;return document.body.scrollHeight&quot;</span>)</span>
+<span id="cb54-9"><a href="#cb54-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Scorri un contenitore, non la finestra.</span></span>
+<span id="cb54-10"><a href="#cb54-10" aria-hidden="true" tabindex="-1"></a>driver.execute_script(</span>
+<span id="cb54-11"><a href="#cb54-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;arguments[0].scrollTop += arguments[0].clientHeight&quot;</span>, el</span>
+<span id="cb54-12"><a href="#cb54-12" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p>Passa gli oggetti con arguments[n], anziché concatenare stringhe
+JavaScript. Un click JavaScript non è sempre equivalente a un click
+Selenium e può bypassare verifiche di interazione: usa il normale click
+quando possibile.</p>
+<h2 id="frame-e-finestre-solo-se-necessari">Frame e finestre (solo se
+necessari)</h2>
+<div class="sourceCode" id="cb55"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>driver <span class="op">=</span> ctx.driver</span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>frame <span class="op">=</span> driver.find_element(By.TAG_NAME, <span class="st">&quot;iframe&quot;</span>)</span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>driver.switch_to.frame(frame)</span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a>    elements <span class="op">=</span> driver.find_elements(By.XPATH, <span class="st">&quot;//article&quot;</span>)</span>
+<span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a><span class="cf">finally</span>:</span>
+<span id="cb55-7"><a href="#cb55-7" aria-hidden="true" tabindex="-1"></a>    driver.switch_to.default_content()</span></code></pre></div>
+<div class="sourceCode" id="cb56"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>original <span class="op">=</span> ctx.driver.current_window_handle</span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>handles <span class="op">=</span> ctx.driver.window_handles</span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>ctx.driver.switch_to.window(handles[<span class="op">-</span><span class="dv">1</span>])</span>
+<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a><span class="co"># ... interazioni autorizzate nella nuova scheda ...</span></span>
+<span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a>ctx.driver.switch_to.window(original)</span></code></pre></div>
+<p>Il picker integrato lavora sul documento principale; con iframe o
+Shadow DOM la selezione può richiedere ricerca esplicita tramite
+Selenium.</p>
+<h2 id="errori-e-webelement-stale">Errori e WebElement stale</h2>
+<div class="sourceCode" id="cb57"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.common.exceptions <span class="im">import</span> StaleElementReferenceException</span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(result):</span>
+<span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a>    urls <span class="op">=</span> []</span>
+<span id="cb57-5"><a href="#cb57-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> el <span class="kw">in</span> result <span class="kw">or</span> []:</span>
+<span id="cb57-6"><a href="#cb57-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> el <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb57-7"><a href="#cb57-7" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span></span>
+<span id="cb57-8"><a href="#cb57-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span>:</span>
+<span id="cb57-9"><a href="#cb57-9" aria-hidden="true" tabindex="-1"></a>            href <span class="op">=</span> el.get_attribute(<span class="st">&quot;href&quot;</span>)</span>
+<span id="cb57-10"><a href="#cb57-10" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> href:</span>
+<span id="cb57-11"><a href="#cb57-11" aria-hidden="true" tabindex="-1"></a>                urls.append(href)</span>
+<span id="cb57-12"><a href="#cb57-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">except</span> StaleElementReferenceException:</span>
+<span id="cb57-13"><a href="#cb57-13" aria-hidden="true" tabindex="-1"></a>            <span class="co"># L&#39;elemento non appartiene più al DOM corrente.</span></span>
+<span id="cb57-14"><a href="#cb57-14" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span></span>
+<span id="cb57-15"><a href="#cb57-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> urls</span></code></pre></div>
+<p>Meglio riacquisire gli elementi dal nuovo DOM se ti servono davvero.
+Non conservare oggetti Selenium a lungo attraverso Open page o refresh;
+salva i valori che ti interessano quando sono ancora validi.</p>
+<h1
+id="caso-completo-profili-scroll-100-url-unici-lista-di-risultati">9.
+Caso completo: profili → scroll → 100 URL unici → lista di
+risultati</h1>
+<p>Esempio di pipeline annidata come quella che stai costruendo: hai una
+lista di profili, per ognuno raccogli URL di post con scroll
+progressivo.</p>
+<pre class="text"><code>[Read / Python: elenco profili]
+              │
+              ▼
+        [For Each profile] ── Done ──▶ [End]
+              │ Body                       Output: list[dict]
+              ▼
+        [Open page]  url = loop.item
+              │      pre_input: reset accumulatore
+              ▼
+          [While] ◀───────────────────────────┐
+              │ Body                          │
+              ▼                               │
+            [Read]  pre_output: estrai href   │
+              │      e aggiorna set           │
+              ▼                               │
+           [Scroll]                           │
+              ▼                               │
+            [Wait] ───────────────────────────┘
+
+        While.Done ──▶ [Python: risultato profilo]
+                              │
+                              └── torna al For Each</code></pre>
+<h3 id="a.-for-each">A. For Each</h3>
+<ul>
+<li>Iterable source: Input list / previous output</li>
+<li>input items: list[str], Source = output nodo dei profili</li>
+<li>Loop variable: profile</li>
+<li>Loop body: Open page.</li>
+</ul>
+<h3 id="b.-open-page">B. Open page</h3>
+<p>Input url: str, Source loop.item. Pre-input inizializza <strong>per
+ogni profilo</strong>.</p>
+<div class="sourceCode" id="cb59"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_input(inputs, ctx):</span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;profile_url&quot;</span>] <span class="op">=</span> inputs[<span class="st">&quot;url&quot;</span>]</span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;unique_urls&quot;</span>] <span class="op">=</span> <span class="bu">set</span>()</span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;stagnant_rounds&quot;</span>] <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> inputs</span></code></pre></div>
+<p>Non è necessario cancellare lo storico del Read: l'accumulatore
+condiviso viene resettato ogni volta che parte un nuovo profilo.</p>
+<h3 id="c.-while-condition-python">C. While — Condition Python</h3>
+<div class="sourceCode" id="cb60"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> condition(ctx, inputs):</span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (</span>
+<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">len</span>(ctx.variables.get(<span class="st">&quot;unique_urls&quot;</span>, <span class="bu">set</span>())) <span class="op">&lt;</span> <span class="dv">100</span></span>
+<span id="cb60-4"><a href="#cb60-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">and</span> ctx.variables.get(<span class="st">&quot;stagnant_rounds&quot;</span>, <span class="dv">0</span>) <span class="op">&lt;</span> <span class="dv">5</span></span>
+<span id="cb60-5"><a href="#cb60-5" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div>
+<p>Il secondo criterio evita di girare all'infinito quando lo scroll non
+restituisce nuovi URL. Configura inoltre un Max iterations ragionevole
+come protezione finale. Se il sito espone meno di 100 risultati, questa
+condizione può terminare prima di raggiungere 100.</p>
+<h3 id="d.-read-pre-output">D. Read — pre-output</h3>
+<ul>
+<li>Return value: element</li>
+<li>Multiple: sì</li>
+<li>Output: result: list[str]</li>
+<li>XPath: quello del contenitore o dei risultati della pagina</li>
+</ul>
+<div class="sourceCode" id="cb61"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> selenium.webdriver.common.by <span class="im">import</span> By</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(result, ctx):</span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>    xpath <span class="op">=</span> (</span>
+<span id="cb61-5"><a href="#cb61-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;self::a[contains(@href, &#39;/p/&#39;) or contains(@href, &#39;/reel/&#39;)]&quot;</span></span>
+<span id="cb61-6"><a href="#cb61-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot; | .//a[contains(@href, &#39;/p/&#39;) or contains(@href, &#39;/reel/&#39;)]&quot;</span></span>
+<span id="cb61-7"><a href="#cb61-7" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb61-8"><a href="#cb61-8" aria-hidden="true" tabindex="-1"></a>    urls <span class="op">=</span> []</span>
+<span id="cb61-9"><a href="#cb61-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb61-10"><a href="#cb61-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> el <span class="kw">in</span> result <span class="kw">or</span> []:</span>
+<span id="cb61-11"><a href="#cb61-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> el <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb61-12"><a href="#cb61-12" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span></span>
+<span id="cb61-13"><a href="#cb61-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> a <span class="kw">in</span> el.find_elements(By.XPATH, xpath):</span>
+<span id="cb61-14"><a href="#cb61-14" aria-hidden="true" tabindex="-1"></a>            href <span class="op">=</span> a.get_attribute(<span class="st">&quot;href&quot;</span>)</span>
+<span id="cb61-15"><a href="#cb61-15" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> href:</span>
+<span id="cb61-16"><a href="#cb61-16" aria-hidden="true" tabindex="-1"></a>                urls.append(href)</span>
+<span id="cb61-17"><a href="#cb61-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb61-18"><a href="#cb61-18" aria-hidden="true" tabindex="-1"></a>    unique <span class="op">=</span> ctx.variables.setdefault(<span class="st">&quot;unique_urls&quot;</span>, <span class="bu">set</span>())</span>
+<span id="cb61-19"><a href="#cb61-19" aria-hidden="true" tabindex="-1"></a>    previous <span class="op">=</span> <span class="bu">len</span>(unique)</span>
+<span id="cb61-20"><a href="#cb61-20" aria-hidden="true" tabindex="-1"></a>    unique.update(urls)</span>
+<span id="cb61-21"><a href="#cb61-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb61-22"><a href="#cb61-22" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;stagnant_rounds&quot;</span>] <span class="op">=</span> (</span>
+<span id="cb61-23"><a href="#cb61-23" aria-hidden="true" tabindex="-1"></a>        ctx.variables.get(<span class="st">&quot;stagnant_rounds&quot;</span>, <span class="dv">0</span>) <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb61-24"><a href="#cb61-24" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="bu">len</span>(unique) <span class="op">==</span> previous <span class="cf">else</span> <span class="dv">0</span></span>
+<span id="cb61-25"><a href="#cb61-25" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb61-26"><a href="#cb61-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb61-27"><a href="#cb61-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> urls</span></code></pre></div>
+<p>Il set contiene tutti i risultati distinti del profilo corrente;
+l'output Read rimane quello dell'iterazione corrente. Se il sito espone
+lo stesso URL con query string diverse, puoi normalizzare gli URL prima
+di inserirli nel set.</p>
+<h3 id="e.-scroll-wait">E. Scroll + Wait</h3>
+<p>Dopo Read, Scroll e Wait (ad esempio 1–2 secondi), poi torna al
+While. La condizione viene ricontrollata al ritorno: nella struttura
+mostrata può esserci uno scroll finale in più. Se desideri evitarlo,
+inserisci un If dopo Read che salti Scroll quando hai raggiunto il
+limite.</p>
+<h3 id="f.-python-risultato-per-singolo-profilo">F. Python — risultato
+per singolo profilo</h3>
+<p>Collega Done del While al nodo Python (ad esempio python_19).</p>
+<div class="sourceCode" id="cb62"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>    urls <span class="op">=</span> <span class="bu">list</span>(ctx.variables.get(<span class="st">&quot;unique_urls&quot;</span>, <span class="bu">set</span>()))</span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;profile&quot;</span>: ctx.variables[<span class="st">&quot;profile_url&quot;</span>],</span>
+<span id="cb62-5"><a href="#cb62-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;urls&quot;</span>: urls,</span>
+<span id="cb62-6"><a href="#cb62-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;count&quot;</span>: <span class="bu">len</span>(urls)</span>
+<span id="cb62-7"><a href="#cb62-7" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div>
+<p>Output result: dict. Il controllo ritorna al For Each, non al While.
+Può restituire più di 100 URL se una singola lettura supera la
+soglia.</p>
+<h3 id="g.-end-risultato-completo">G. End — risultato completo</h3>
+<p>Collega Done del For Each a End. Imposta Collect output from sul
+Python finale e result: list[dict].</p>
+<div class="sourceCode" id="cb63"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="ot">[</span></span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">{</span><span class="dt">&quot;profile&quot;</span><span class="fu">:</span><span class="st">&quot;https://example.org/u/a&quot;</span><span class="fu">,</span> <span class="dt">&quot;urls&quot;</span><span class="fu">:</span><span class="ot">[</span><span class="st">&quot;a1&quot;</span><span class="ot">,</span><span class="st">&quot;a2&quot;</span><span class="ot">]</span><span class="fu">,</span> <span class="dt">&quot;count&quot;</span><span class="fu">:</span><span class="dv">2</span><span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">{</span><span class="dt">&quot;profile&quot;</span><span class="fu">:</span><span class="st">&quot;https://example.org/u/b&quot;</span><span class="fu">,</span> <span class="dt">&quot;urls&quot;</span><span class="fu">:</span><span class="ot">[</span><span class="st">&quot;b1&quot;</span><span class="ot">,</span><span class="st">&quot;b2&quot;</span><span class="ot">,</span><span class="st">&quot;b3&quot;</span><span class="ot">]</span><span class="fu">,</span> <span class="dt">&quot;count&quot;</span><span class="fu">:</span><span class="dv">3</span><span class="fu">}</span></span>
+<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a><span class="ot">]</span></span></code></pre></div>
+<p>Se vuoi invece una lista di liste, modifica il Python finale per
+restituire solo urls (result: list[str]), non impostare Collect, e nel
+pre-output di End ricostruisci i risultati dai valori di ctx.history
+come descritto nella sezione 7.</p>
+<h3 id="variante-accumula-risultati-globali-in-modo-esplicito">Variante:
+accumula risultati globali in modo esplicito</h3>
+<p>Prima del For Each, un Python di inizializzazione:</p>
+<div class="sourceCode" id="cb64"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>    ctx.variables[<span class="st">&quot;all_profiles&quot;</span>] <span class="op">=</span> []</span></code></pre></div>
+<p>Python finale per ogni profilo:</p>
+<div class="sourceCode" id="cb65"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a>    record <span class="op">=</span> {</span>
+<span id="cb65-3"><a href="#cb65-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;profile&quot;</span>: ctx.variables[<span class="st">&quot;profile_url&quot;</span>],</span>
+<span id="cb65-4"><a href="#cb65-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;urls&quot;</span>: <span class="bu">list</span>(ctx.variables.get(<span class="st">&quot;unique_urls&quot;</span>, <span class="bu">set</span>()))</span>
+<span id="cb65-5"><a href="#cb65-5" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb65-6"><a href="#cb65-6" aria-hidden="true" tabindex="-1"></a>    ctx.variables.setdefault(<span class="st">&quot;all_profiles&quot;</span>, []).append(record)</span>
+<span id="cb65-7"><a href="#cb65-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> record</span></code></pre></div>
+<p>End pre-output:</p>
+<div class="sourceCode" id="cb66"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(ctx):</span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ctx.variables.get(<span class="st">&quot;all_profiles&quot;</span>, [])</span></code></pre></div>
+<p>In questa variante non hai bisogno di Collect né di leggere la
+cronologia. Inizia sempre con l'inizializzazione se vuoi una raccolta
+pulita.</p>
+<h1 id="python-essenziale-per-le-trasformazioni">10. Python essenziale
+per le trasformazioni</h1>
+<h2 id="liste-set-dizionari">Liste, set, dizionari</h2>
+<div class="sourceCode" id="cb67"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>items <span class="op">=</span> [<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;c&quot;</span>]</span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> items[<span class="dv">0</span>]       <span class="co"># a</span></span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a>last <span class="op">=</span> items[<span class="op">-</span><span class="dv">1</span>]       <span class="co"># c</span></span>
+<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a>size <span class="op">=</span> <span class="bu">len</span>(items)      <span class="co"># 4</span></span>
+<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-6"><a href="#cb67-6" aria-hidden="true" tabindex="-1"></a>items.append(<span class="st">&quot;d&quot;</span>)      <span class="co"># aggiunge UN elemento</span></span>
+<span id="cb67-7"><a href="#cb67-7" aria-hidden="true" tabindex="-1"></a>items.extend([<span class="st">&quot;e&quot;</span>,<span class="st">&quot;f&quot;</span>]) <span class="co"># aggiunge più elementi</span></span>
+<span id="cb67-8"><a href="#cb67-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-9"><a href="#cb67-9" aria-hidden="true" tabindex="-1"></a>unique <span class="op">=</span> <span class="bu">set</span>(items)</span>
+<span id="cb67-10"><a href="#cb67-10" aria-hidden="true" tabindex="-1"></a>unique.add(<span class="st">&quot;g&quot;</span>)        <span class="co"># un elemento</span></span>
+<span id="cb67-11"><a href="#cb67-11" aria-hidden="true" tabindex="-1"></a>unique.update([<span class="st">&quot;h&quot;</span>,<span class="st">&quot;i&quot;</span>]) <span class="co"># più elementi</span></span>
+<span id="cb67-12"><a href="#cb67-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-13"><a href="#cb67-13" aria-hidden="true" tabindex="-1"></a>ordered_unique <span class="op">=</span> <span class="bu">list</span>(<span class="bu">dict</span>.fromkeys(items))</span>
+<span id="cb67-14"><a href="#cb67-14" aria-hidden="true" tabindex="-1"></a>filtered <span class="op">=</span> [x <span class="cf">for</span> x <span class="kw">in</span> items <span class="cf">if</span> x.startswith(<span class="st">&quot;a&quot;</span>)]</span>
+<span id="cb67-15"><a href="#cb67-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-16"><a href="#cb67-16" aria-hidden="true" tabindex="-1"></a>record <span class="op">=</span> {<span class="st">&quot;name&quot;</span>: <span class="st">&quot;example&quot;</span>}</span>
+<span id="cb67-17"><a href="#cb67-17" aria-hidden="true" tabindex="-1"></a>name <span class="op">=</span> record.get(<span class="st">&quot;name&quot;</span>, <span class="st">&quot;&quot;</span>)</span>
+<span id="cb67-18"><a href="#cb67-18" aria-hidden="true" tabindex="-1"></a>record[<span class="st">&quot;count&quot;</span>] <span class="op">=</span> <span class="dv">3</span></span>
+<span id="cb67-19"><a href="#cb67-19" aria-hidden="true" tabindex="-1"></a>record.setdefault(<span class="st">&quot;urls&quot;</span>, []).append(<span class="st">&quot;https://example.org&quot;</span>)</span>
+<span id="cb67-20"><a href="#cb67-20" aria-hidden="true" tabindex="-1"></a>record.pop(<span class="st">&quot;name&quot;</span>, <span class="va">None</span>)</span></code></pre></div>
+<p>Non usare set.add(lista), perché una lista non è hashable. Aggiorna
+il set con update(lista). Se gli elementi sono dizionari, deduplica per
+una chiave (ad esempio url).</p>
+<div class="sourceCode" id="cb68"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a>records <span class="op">=</span> [{<span class="st">&quot;url&quot;</span>: <span class="st">&quot;/a&quot;</span>, <span class="st">&quot;name&quot;</span>: <span class="st">&quot;A&quot;</span>}, {<span class="st">&quot;url&quot;</span>: <span class="st">&quot;/a&quot;</span>, <span class="st">&quot;name&quot;</span>: <span class="st">&quot;A2&quot;</span>}]</span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a>unique_by_url <span class="op">=</span> {r[<span class="st">&quot;url&quot;</span>]: r <span class="cf">for</span> r <span class="kw">in</span> records}</span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> <span class="bu">list</span>(unique_by_url.values())  <span class="co"># conserva l&#39;ultimo valore per URL</span></span></code></pre></div>
+<h2 id="comprehension-aggregazione-ordinamento">Comprehension,
+aggregazione, ordinamento</h2>
+<div class="sourceCode" id="cb69"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>flat <span class="op">=</span> [x <span class="cf">for</span> batch <span class="kw">in</span> [[<span class="st">&quot;a&quot;</span>,<span class="st">&quot;b&quot;</span>],[<span class="st">&quot;c&quot;</span>]] <span class="cf">for</span> x <span class="kw">in</span> batch]</span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> [{<span class="st">&quot;index&quot;</span>: i, <span class="st">&quot;value&quot;</span>: x} <span class="cf">for</span> i, x <span class="kw">in</span> <span class="bu">enumerate</span>(items)]</span>
+<span id="cb69-3"><a href="#cb69-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb69-4"><a href="#cb69-4" aria-hidden="true" tabindex="-1"></a>total <span class="op">=</span> <span class="bu">sum</span>(<span class="bu">len</span>(batch) <span class="cf">for</span> batch <span class="kw">in</span> [items, items])</span>
+<span id="cb69-5"><a href="#cb69-5" aria-hidden="true" tabindex="-1"></a>longest <span class="op">=</span> <span class="bu">max</span>(items, key<span class="op">=</span><span class="bu">len</span>, default<span class="op">=</span><span class="st">&quot;&quot;</span>)</span>
+<span id="cb69-6"><a href="#cb69-6" aria-hidden="true" tabindex="-1"></a>ordered <span class="op">=</span> <span class="bu">sorted</span>(items)</span>
+<span id="cb69-7"><a href="#cb69-7" aria-hidden="true" tabindex="-1"></a>ordered_desc <span class="op">=</span> <span class="bu">sorted</span>(items, reverse<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb69-8"><a href="#cb69-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb69-9"><a href="#cb69-9" aria-hidden="true" tabindex="-1"></a>mapping <span class="op">=</span> <span class="bu">dict</span>(<span class="bu">zip</span>([<span class="st">&quot;a&quot;</span>,<span class="st">&quot;b&quot;</span>], [<span class="dv">1</span>,<span class="dv">2</span>]))</span></code></pre></div>
+<h2 id="gestione-di-none-e-tipi">Gestione di None e tipi</h2>
+<div class="sourceCode" id="cb70"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a>href <span class="op">=</span> el.get_attribute(<span class="st">&quot;href&quot;</span>) <span class="kw">or</span> <span class="st">&quot;&quot;</span></span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">&quot;/p/&quot;</span> <span class="kw">in</span> href <span class="kw">or</span> <span class="st">&quot;/reel/&quot;</span> <span class="kw">in</span> href:</span>
+<span id="cb70-3"><a href="#cb70-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span>
+<span id="cb70-4"><a href="#cb70-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb70-5"><a href="#cb70-5" aria-hidden="true" tabindex="-1"></a>strings <span class="op">=</span> [x <span class="cf">for</span> x <span class="kw">in</span> result <span class="kw">or</span> [] <span class="cf">if</span> <span class="bu">isinstance</span>(x, <span class="bu">str</span>)]</span>
+<span id="cb70-6"><a href="#cb70-6" aria-hidden="true" tabindex="-1"></a>safe_value <span class="op">=</span> record.get(<span class="st">&quot;missing&quot;</span>, <span class="dv">0</span>)</span>
+<span id="cb70-7"><a href="#cb70-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb70-8"><a href="#cb70-8" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> value <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb70-9"><a href="#cb70-9" aria-hidden="true" tabindex="-1"></a>    value <span class="op">=</span> <span class="st">&quot;&quot;</span></span></code></pre></div>
+<p>Non chiamare <code>len(None)</code>, <code>"/p/" in None</code> o
+<code>None.strip()</code>.</p>
+<h2 id="url-testo-e-parsing">URL, testo e parsing</h2>
+<div class="sourceCode" id="cb71"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> urllib.parse <span class="im">import</span> urljoin, urlsplit, urlunsplit</span>
+<span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
+<span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb71-4"><a href="#cb71-4" aria-hidden="true" tabindex="-1"></a>url <span class="op">=</span> urljoin(<span class="st">&quot;https://example.org/a/&quot;</span>, <span class="st">&quot;../b&quot;</span>)</span>
+<span id="cb71-5"><a href="#cb71-5" aria-hidden="true" tabindex="-1"></a>parts <span class="op">=</span> urlsplit(url)</span>
+<span id="cb71-6"><a href="#cb71-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Elimina query e fragment solo se non sono necessari all&#39;identità della risorsa.</span></span>
+<span id="cb71-7"><a href="#cb71-7" aria-hidden="true" tabindex="-1"></a>canonical <span class="op">=</span> urlunsplit((parts.scheme, parts.netloc, parts.path, <span class="st">&quot;&quot;</span>, <span class="st">&quot;&quot;</span>))</span>
+<span id="cb71-8"><a href="#cb71-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb71-9"><a href="#cb71-9" aria-hidden="true" tabindex="-1"></a>text <span class="op">=</span> <span class="st">&quot;  Titolo   multiplo  &quot;</span></span>
+<span id="cb71-10"><a href="#cb71-10" aria-hidden="true" tabindex="-1"></a>normalized <span class="op">=</span> <span class="st">&quot; &quot;</span>.join(text.split())</span>
+<span id="cb71-11"><a href="#cb71-11" aria-hidden="true" tabindex="-1"></a>match <span class="op">=</span> re.search(<span class="vs">r&quot;/(?:p|reel)/([^/?#]+)&quot;</span>, url)</span>
+<span id="cb71-12"><a href="#cb71-12" aria-hidden="true" tabindex="-1"></a>post_id <span class="op">=</span> match.group(<span class="dv">1</span>) <span class="cf">if</span> match <span class="cf">else</span> <span class="va">None</span></span></code></pre></div>
+<h2 id="json-csv-e-file-locali">JSON, CSV e file locali</h2>
+<p>Il progetto esportato da Studio è il grafo, non necessariamente i
+dati di scraping. Per esportare i dati, usa un nodo Python o un
+pre-output di End.</p>
+<div class="sourceCode" id="cb72"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb72-4"><a href="#cb72-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb72-5"><a href="#cb72-5" aria-hidden="true" tabindex="-1"></a>    records <span class="op">=</span> ctx.variables.get(<span class="st">&quot;all_profiles&quot;</span>, [])</span>
+<span id="cb72-6"><a href="#cb72-6" aria-hidden="true" tabindex="-1"></a>    path <span class="op">=</span> Path(<span class="st">&quot;output/profiles.json&quot;</span>)</span>
+<span id="cb72-7"><a href="#cb72-7" aria-hidden="true" tabindex="-1"></a>    path.parent.mkdir(parents<span class="op">=</span><span class="va">True</span>, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb72-8"><a href="#cb72-8" aria-hidden="true" tabindex="-1"></a>    path.write_text(</span>
+<span id="cb72-9"><a href="#cb72-9" aria-hidden="true" tabindex="-1"></a>        json.dumps(records, ensure_ascii<span class="op">=</span><span class="va">False</span>, indent<span class="op">=</span><span class="dv">2</span>),</span>
+<span id="cb72-10"><a href="#cb72-10" aria-hidden="true" tabindex="-1"></a>        encoding<span class="op">=</span><span class="st">&quot;utf-8&quot;</span></span>
+<span id="cb72-11"><a href="#cb72-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb72-12"><a href="#cb72-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">str</span>(path.resolve())</span></code></pre></div>
+<p>Output result: str. Il percorso relativo è risolto rispetto alla
+directory di lavoro del processo Studio. Non sovrascrivere file che vuoi
+conservare.</p>
+<div class="sourceCode" id="cb73"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> csv</span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb73-4"><a href="#cb73-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb73-5"><a href="#cb73-5" aria-hidden="true" tabindex="-1"></a>    profiles <span class="op">=</span> ctx.variables.get(<span class="st">&quot;all_profiles&quot;</span>, [])</span>
+<span id="cb73-6"><a href="#cb73-6" aria-hidden="true" tabindex="-1"></a>    path <span class="op">=</span> Path(<span class="st">&quot;output/urls.csv&quot;</span>)</span>
+<span id="cb73-7"><a href="#cb73-7" aria-hidden="true" tabindex="-1"></a>    path.parent.mkdir(parents<span class="op">=</span><span class="va">True</span>, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb73-8"><a href="#cb73-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb73-9"><a href="#cb73-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> path.<span class="bu">open</span>(<span class="st">&quot;w&quot;</span>, newline<span class="op">=</span><span class="st">&quot;&quot;</span>, encoding<span class="op">=</span><span class="st">&quot;utf-8&quot;</span>) <span class="im">as</span> f:</span>
+<span id="cb73-10"><a href="#cb73-10" aria-hidden="true" tabindex="-1"></a>        writer <span class="op">=</span> csv.DictWriter(f, fieldnames<span class="op">=</span>[<span class="st">&quot;profile&quot;</span>, <span class="st">&quot;url&quot;</span>])</span>
+<span id="cb73-11"><a href="#cb73-11" aria-hidden="true" tabindex="-1"></a>        writer.writeheader()</span>
+<span id="cb73-12"><a href="#cb73-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> row <span class="kw">in</span> profiles:</span>
+<span id="cb73-13"><a href="#cb73-13" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> url <span class="kw">in</span> row[<span class="st">&quot;urls&quot;</span>]:</span>
+<span id="cb73-14"><a href="#cb73-14" aria-hidden="true" tabindex="-1"></a>                writer.writerow({<span class="st">&quot;profile&quot;</span>: row[<span class="st">&quot;profile&quot;</span>], <span class="st">&quot;url&quot;</span>: url})</span>
+<span id="cb73-15"><a href="#cb73-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb73-16"><a href="#cb73-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">str</span>(path.resolve())</span></code></pre></div>
+<p>JSON non serializza direttamente set e WebElement. Converti i set in
+liste e i WebElement in valori come testo, href o attributi prima di
+scrivere.</p>
+<h2 id="pandas-disponibile-se-installato-da-requirements.txt">Pandas
+(disponibile se installato da requirements.txt)</h2>
+<div class="sourceCode" id="cb74"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(ctx):</span>
+<span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a>    profiles <span class="op">=</span> ctx.variables.get(<span class="st">&quot;all_profiles&quot;</span>, [])</span>
+<span id="cb74-5"><a href="#cb74-5" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> [</span>
+<span id="cb74-6"><a href="#cb74-6" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;profile&quot;</span>: row[<span class="st">&quot;profile&quot;</span>], <span class="st">&quot;url&quot;</span>: url}</span>
+<span id="cb74-7"><a href="#cb74-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> row <span class="kw">in</span> profiles</span>
+<span id="cb74-8"><a href="#cb74-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> url <span class="kw">in</span> row[<span class="st">&quot;urls&quot;</span>]</span>
+<span id="cb74-9"><a href="#cb74-9" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb74-10"><a href="#cb74-10" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> pd.DataFrame(rows, columns<span class="op">=</span>[<span class="st">&quot;profile&quot;</span>, <span class="st">&quot;url&quot;</span>])</span>
+<span id="cb74-11"><a href="#cb74-11" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> df.drop_duplicates(subset<span class="op">=</span>[<span class="st">&quot;profile&quot;</span>, <span class="st">&quot;url&quot;</span>])</span>
+<span id="cb74-12"><a href="#cb74-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> df.to_dict(<span class="st">&quot;records&quot;</span>)</span></code></pre></div>
+<p>Output result: list[dict]. Puoi anche tenere il DataFrame in
+ctx.variables e restituire una anteprima tabellare. Non dichiarare un
+tipo DataFrame nello schema: usa any se vuoi restituire l'oggetto
+reale.</p>
+<h1 id="esecuzione-e-debugging">11. Esecuzione e debugging</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Azione</th>
+<th>Da dove parte</th>
+<th>Stato del runtime</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Run pipeline</td>
+<td>Entry</td>
+<td>Nuovo contesto: azzera output, history e variables</td>
+</tr>
+<tr class="even">
+<td>Run until</td>
+<td>Entry, fino alla prima visita del nodo scelto incluso</td>
+<td>Nuovo contesto; salva il checkpoint del loop se attivo</td>
+</tr>
+<tr class="odd">
+<td>Run node</td>
+<td>Nodo atomico selezionato</td>
+<td>Conserva output, history, variables; usa il contesto loop
+disponibile</td>
+</tr>
+<tr class="even">
+<td>Run from</td>
+<td>Nodo atomico selezionato, poi segue il controllo</td>
+<td>Conserva output, history, variables e pagina corrente</td>
+</tr>
+<tr class="odd">
+<td>Resume</td>
+<td>Punto del Wait for Enter</td>
+<td>Continua esattamente la stessa esecuzione</td>
+</tr>
+<tr class="even">
+<td>Stop</td>
+<td>Interruzione cooperativa</td>
+<td>Non può interrompere all'istante ogni chiamata Selenium/Python</td>
+</tr>
+</tbody>
+</table>
+<p>La sessione Chrome non viene automaticamente ricreata da Run
+pipeline; l'eventuale Open page della pipeline navigherà. Run node e Run
+from aggiungono esecuzioni alla storia esistente: End può quindi
+includere anche risultati precedenti. Per ripartire pulito usa Run
+pipeline oppure resetta selettivamente le variabili e la history.</p>
+<h3 id="run-from-dentro-un-loop">Run from dentro un loop</h3>
+<p>Se ricevi:</p>
+<pre class="text"><code>Run from inside a loop requires an active loop from Run until.</code></pre>
+<p>Seleziona il loop e premi Run from per iniziare da quel controllo,
+oppure Run until sul loop (deve entrare nel Body), seleziona il nodo
+interno e premi Run from. Il secondo metodo riusa l'iteratore reale
+salvato nel checkpoint. Il checkpoint è consumabile una sola volta e
+richiede che la topologia del grafo sia rimasta compatibile.</p>
+<p>Questo non riporta il browser indietro a uno snapshot storico: usa la
+pagina realmente aperta.</p>
+<p>Run node su un For Each mostra una preview dell'iterabile (fino a 20
+elementi), non esegue il Body. Su un While mostra la condizione, senza
+iterare. Per testare il flusso completo usa Run until / Run from o Run
+pipeline.</p>
+<h2 id="pannelli-di-debug">Pannelli di debug</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tab risultati</th>
+<th>Contenuto</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Input</td>
+<td>Parametri risolti e trasformati dal pre-input dell'ultima
+esecuzione</td>
+</tr>
+<tr class="even">
+<td>Raw</td>
+<td>Anteprima dell'operazione prima del pre-output</td>
+</tr>
+<tr class="odd">
+<td>Output</td>
+<td>Valore finale dopo pre-output e controllo schema</td>
+</tr>
+<tr class="even">
+<td>History</td>
+<td>Esecuzioni precedenti del nodo, anche dentro un loop</td>
+</tr>
+</tbody>
+</table>
+<p>La UI mostra anteprime JSON limitate: liste/dizionari possono essere
+troncati e il backend limita la history mostrata a 500 esecuzioni per
+nodo. <code>ctx.history</code> contiene invece i record del runtime. Un
+WebElement visualizzato come
+<code>{"$type":"WebElement","id":"..."}</code> è ancora un oggetto
+Selenium reale quando lo ricevi in Python.</p>
+<h2 id="errori-frequenti-e-correzioni">Errori frequenti e
+correzioni</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Errore</th>
+<th>Causa</th>
+<th>Azione</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Output result: expected str?, got dict</td>
+<td>Pre-output restituisce un dict ma Output è str?</td>
+<td>Cambia Output in result: dict</td>
+</tr>
+<tr class="even">
+<td>Input items: expected list, got str</td>
+<td>La sorgente è una stringa o JSON non interpretato</td>
+<td>Verifica Raw/Output sorgente e tipo manuale</td>
+</tr>
+<tr class="odd">
+<td>Source node has not been executed</td>
+<td>Dipendenza dati non ancora prodotta</td>
+<td>Collega control flow oppure esegui il nodo sorgente</td>
+</tr>
+<tr class="even">
+<td>Field 'x' missing from data source</td>
+<td>Percorso verso un campo inesistente</td>
+<td>Verifica struttura JSON e percorso</td>
+</tr>
+<tr class="odd">
+<td>No current loop context</td>
+<td>loop.item fuori da un Body</td>
+<td>Usa controllo del loop e Run until</td>
+</tr>
+<tr class="even">
+<td>pre_input must return a dict</td>
+<td>Funzione non restituisce inputs/dict</td>
+<td>Aggiungi return inputs</td>
+</tr>
+<tr class="odd">
+<td>Named output fields require dict</td>
+<td>Campi output nominati ma valore non dict</td>
+<td>Restituisci dict coerente o usa result</td>
+</tr>
+<tr class="even">
+<td>no such element</td>
+<td>XPath non trova l'elemento richiesto</td>
+<td>Verifica contesto e XPath, usa find_elements per optional</td>
+</tr>
+<tr class="odd">
+<td>argument of type 'NoneType' is not iterable</td>
+<td>Controllo in su valore None</td>
+<td>Usa href or "" o is not None</td>
+</tr>
+<tr class="even">
+<td>stale element reference</td>
+<td>DOM cambiato, riferimento vecchio</td>
+<td>Riacquisisci l'elemento o conserva stringhe</td>
+</tr>
+<tr class="odd">
+<td>Maximum iterations reached</td>
+<td>Condizione non termina entro il limite</td>
+<td>Controlla progresso e condizione del While</td>
+</tr>
+<tr class="even">
+<td>missing body/done/true/false connection</td>
+<td>Ramo non collegato</td>
+<td>Collega tutte le uscite raggiungibili</td>
+</tr>
+<tr class="odd">
+<td>null dopo nodo Python</td>
+<td>Nessun return (None)</td>
+<td>Aggiungi return se vuoi un risultato</td>
+</tr>
+<tr class="even">
+<td>WebElement e URL mescolati in End</td>
+<td>History di run precedenti con schemi diversi</td>
+<td>Riparti con nuovo contesto o filtra isinstance(v,str)</td>
+</tr>
+<tr class="odd">
+<td>Unknown schema type</td>
+<td>Tipo non previsto dall'interprete</td>
+<td>Usa tipi supportati, any o list</td>
+</tr>
+</tbody>
+</table>
+<p>Per ispezionare ciò che arriva realmente in un hook,
+temporaneamente:</p>
+<div class="sourceCode" id="cb76"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pre_output(result, inputs, ctx):</span>
+<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb76-3"><a href="#cb76-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;type&quot;</span>: <span class="bu">type</span>(result).<span class="va">__name__</span>,</span>
+<span id="cb76-4"><a href="#cb76-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;items&quot;</span>: <span class="bu">len</span>(result) <span class="cf">if</span> <span class="bu">isinstance</span>(result, <span class="bu">list</span>) <span class="cf">else</span> <span class="va">None</span>,</span>
+<span id="cb76-5"><a href="#cb76-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;inputs&quot;</span>: inputs,</span>
+<span id="cb76-6"><a href="#cb76-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;url&quot;</span>: ctx.adapter.url</span>
+<span id="cb76-7"><a href="#cb76-7" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div>
+<p>Imposta temporaneamente Output su dict, poi ripristina il tipo
+voluto. Puoi anche usare print() per il terminale del backend; i
+risultati restituiti sono più facili da vedere nell'Inspector.</p>
+<h1 id="progetto-macro-e-procedure">12. Progetto, Macro e Procedure</h1>
+<h2 id="salvataggio-e-import">Salvataggio e import</h2>
+<ul>
+<li>New project crea una pipeline vuota dopo conferma: cancella il
+grafo, gli XPath, gli input e i risultati del progetto corrente, ma
+preserva il layout.</li>
+<li>Salva JSON esporta la definizione del grafo, schemi, codice, XPath e
+input di progetto. Non esporta la sessione Selenium, le variabili vive o
+gli iteratori.</li>
+<li>Apri JSON sostituisce il progetto.</li>
+<li>Import XPath carica le label XPath Mapper nel progetto.</li>
+<li>Import as macro aggiunge una pipeline a quella corrente, con nuovi
+ID.</li>
+</ul>
+<h2 id="macro-composite">Macro / Composite</h2>
+<p>Seleziona nodi con Shift/Ctrl + clic, premi Group, espandi/collassa
+con +/− e separa con Ungroup.</p>
+<p>Il macro-nodo è <strong>esclusivamente grafico</strong>: le sue porte
+sono proiezioni dei nodi atomici; il runtime esegue il grafo originale.
+Puoi avere più porte di ingresso/uscita e gruppi annidati. Per Run node
+/ Run from / Run until seleziona un nodo atomico, non il macro.</p>
+<p>Import as macro rimappa gli ID strutturali, i data link e i
+riferimenti noti. Verifica eventuali ID e nomi scritti direttamente nel
+tuo codice Python. Un End importato resta terminale: un macro-nodo non
+crea uno scope separato e non trasforma End in un ritorno locale.</p>
+<h2 id="procedure-distinta-dai-macro">Procedure (distinta dai
+Macro)</h2>
+<p>Procedure crea un sottografo con contesto di input/output
+separato:</p>
+<ul>
+<li>Lo schema Input del nodo Procedure diventa ctx.inputs del
+sottografo, accessibile con input.campo.</li>
+<li>I nodi interni hanno history e output propri.</li>
+<li>Le variabili condivise e il driver sono gli stessi della pipeline
+chiamante.</li>
+<li>Un End interno restituisce il valore alla Procedure. Senza End, la
+Procedure restituisce un dizionario degli output dei nodi interni per
+nome.</li>
+<li>Non confondere Procedure con Iterated: nella versione corrente
+Iterated è un loop strutturato simile a For Each.</li>
+</ul>
+<h1 id="checklist-prima-di-lanciare-una-pipeline">13. Checklist prima di
+lanciare una pipeline</h1>
+<ol type="1">
+<li>L'Entry è corretto.</li>
+<li>Tutti i nodi dipendenti hanno sia il percorso control sia i binding
+di input necessari.</li>
+<li>Ogni ritorno Body è collegato al proprio loop; ogni Done è collegato
+al passo successivo.</li>
+<li>Gli XPath sono verificati sul DOM corrente e non includono troppi
+extra.</li>
+<li>Gli input manuali hanno il tipo e il formato corretti.</li>
+<li>Il pre-input restituisce sempre dict; il pre-output e il run
+rispettano l'Output schema.</li>
+<li>I valori globali vengono inizializzati al livello di loop
+appropriato.</li>
+<li>Il While ha una condizione di terminazione, un limite di iterazioni
+e, se necessario, una condizione di stagnazione.</li>
+<li>End ha la raccolta desiderata: piatta, unica, lista di liste o lista
+di oggetti.</li>
+<li>Se usi Run from o Run node, considera output, history e pagina
+corrente già presenti.</li>
+<li>Salva il progetto prima di sostituirlo. Esegui solamente codice
+fidato su siti e dati che sei autorizzato a utilizzare.</li>
+</ol>
+<hr />
+<p><strong>Riferimento:</strong> comportamento verificato sul codice
+locale di Scraper Studio con patch UI 0.1.1, Composite, Wait for Enter,
+Run from e XPath Picker strutturale. File rilevanti:
+<code>studio/runtime.py</code>, <code>studio/browser.py</code>,
+<code>studio/server.py</code>, <code>studio/static/studio.js</code>. È
+una guida pratica, non una nuova funzionalità o patch
+dell'applicazione.</p></main></div><script>(() => {
+  const sidebar = document.querySelector('#TOC');
+  const search = document.querySelector('#toc-search');
+  function filterItem(item, query){
+    const link = item.querySelector(':scope > a');
+    const children = [...item.querySelectorAll(':scope > ul > li')];
+    const label = (link?.textContent || '').toLocaleLowerCase('it');
+    const own = label.includes(query);
+    const childMatch = children.map(c => filterItem(c, own ? '' : query)).some(Boolean);
+    item.hidden = !own && !childMatch;
+    return !item.hidden;
+  }
+  search.addEventListener('input', () => {
+    const query = search.value.toLocaleLowerCase('it').trim();
+    [...sidebar.querySelectorAll(':scope > ul > li')].forEach(li => filterItem(li,query));
+  });
+  const blocks = [...document.querySelectorAll('main pre')];
+  blocks.forEach(pre => {
+    const original = pre.parentElement.classList.contains('sourceCode') ? pre.parentElement : pre;
+    const container = document.createElement('div'); container.className = 'code-wrap';
+    const bar = document.createElement('div'); bar.className = 'code-bar';
+    const lang = document.createElement('span');
+    const code = pre.querySelector('code');
+    lang.textContent = ['python','json','text','xpath','bash'].find(c => pre.classList.contains(c) || code?.classList.contains(c))?.toUpperCase() || 'CODICE / SCHEMA';
+    const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Copia';
+    button.setAttribute('aria-label','Copia il blocco di codice');
+    button.addEventListener('click',async() => {
+      const value = (code || pre).textContent;
+      let done = false;
+      try { if(navigator.clipboard){ await navigator.clipboard.writeText(value); done=true; } } catch {}
+      if(!done){
+        const field = document.createElement('textarea');
+        field.value=value;field.style.cssText='position:fixed;left:-9999px;top:0';
+        document.body.append(field);field.select();
+        try { done=document.execCommand('copy'); } catch {}
+        field.remove();
+      }
+      button.textContent=done?'Copiato!':'Seleziona e copia';
+      setTimeout(()=>button.textContent='Copia',1800);
+    });
+    bar.append(lang,button);
+    original.before(container);container.append(bar,original);
+  });
+})();
+</script></body></html>

@@ -109,3 +109,37 @@ body.resizing-panels *{user-select:none!important}
 .python-dialog-body .py-source,.python-dialog-body .py-highlight,.python-dialog-body .py-gutter pre{font-size:14px;line-height:23px}
 .python-dialog-foot{display:flex;justify-content:space-between;padding:9px 18px;background:#1b232d;border-top:1px solid #303d4b;color:#8e9dad;font-size:11px;gap:10px;flex:none}
 @media(max-width:1180px){.topactions .nav-button{font-size:11px;padding:5px 3px}.top .workspace-name{display:none}.top .flow-choice{max-width:121px}} 
+
+/* Composite: graph presentation layer only */
+.canvas-toolbar .macro-tool{width:auto;padding:0 7px;font-size:10px;font-weight:650;white-space:nowrap}
+.canvas-divider{width:1px;background:#3a4652;align-self:stretch;margin:3px 1px}
+.selection-count{font-size:10px;color:#8fddc4;align-self:center;white-space:nowrap;padding:0 3px}
+.selection-count:empty{display:none}
+.node.multi-selected{border-color:#9cbeee;box-shadow:0 0 0 2px #8da7fa44}
+.node.macro-node{width:256px;background:#212d3a;border-color:#6887a5;z-index:2}
+.node.macro-node.selected{border-color:#75d4b8}
+.macro-node .node-top{background:#263647;border-radius:7px 7px 0 0}
+.macro-node .node-label small{color:#a6bad2}
+.macro-expand{display:grid;place-items:center;width:22px;height:22px;border-radius:4px;background:#3a4b60;color:#d4e4f4;font-size:17px;line-height:1;flex:none}
+.macro-ports{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:7px 0}
+.macro-port-column{display:flex;flex-direction:column;gap:4px;min-width:0}
+.macro-port{position:relative;display:flex;align-items:center;gap:4px;height:22px;min-width:0;text-align:left;padding:2px 6px;font-size:9px;color:#b9cbdd;border-radius:3px}
+.macro-port span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.macro-port i{width:10px;height:10px;display:block;flex:none;border-radius:50%;border:2px solid #18212b;background:#94afc9;outline:1px solid #64809d;position:absolute;left:-5px}
+.macro-port.data i{background:#c2a3f1;outline-color:#a48bd0}
+.macro-port-column.out .macro-port{justify-content:flex-end;text-align:right}
+.macro-port-column.out .macro-port i{left:auto;right:-5px}
+.macro-port.armed i{outline:3px solid #75d4b8}
+.macro-frame{position:absolute;border:1px dashed #6485a6;background:#4f749f15;border-radius:12px;pointer-events:none;z-index:0}
+.macro-frame.selected{border-color:#75d4b8;background:#75d4b80e}
+.macro-frame-title{position:absolute;left:8px;top:7px;display:flex;align-items:center;gap:7px;pointer-events:auto;color:#bdd5ee;font-weight:700;font-size:12px;background:#203347;padding:5px 8px;border-radius:5px}
+.macro-frame-title small{font-weight:500;color:#88a6bf}
+.macro-frame>.macro-expand{position:absolute;right:8px;top:7px;pointer-events:auto}
+.node[data-atomic-node]{z-index:1}
+.node-state.paused{color:#f4c078;font-weight:750}
+.macro-inspector-port{font:11px/1.5 monospace;padding:4px 6px;background:#202b36;border-radius:4px;margin:4px 0;color:#c1d5e8}
+.macro-member{display:block;width:100%;margin-bottom:4px;text-align:left}
+
+.canvas-toolbar{max-width:calc(100% - 24px);flex-wrap:wrap}
+
+.inspector-actions{flex-wrap:wrap}.inspector-actions button{flex:1 1 auto}

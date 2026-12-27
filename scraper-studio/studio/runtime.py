@@ -14,7 +14,7 @@ BRANCHES = {"if": ("true", "false"), "while": ("body", "done"),
             "foreach": ("body", "done"), "iterated": ("body", "done"),
             "end": (), "break": (), "continue": ()}
 NODE_TYPES = {"open", "read", "click", "write", "scroll", "key", "hover", "wait",
-              "python", "procedure", *BRANCHES}
+              "python", "procedure", "wait_enter", *BRANCHES}
 
 
 class StudioError(RuntimeError):
@@ -207,13 +207,15 @@ class Context:
 
 
 class Runtime:
-    def __init__(self, adapter, emit: Callable | None = None, cancel: threading.Event | None = None, max_steps=10000):
+    def __init__(self, adapter, emit: Callable | None = None, cancel: threading.Event | None = None, max_steps=10000, pause: Callable | None = None):
         self.adapter = adapter
         self.emit = emit or (lambda event: None)
         self.cancel = cancel or threading.Event()
         self.max_steps = max_steps
+        self.pause = pause
         self.steps = 0
         self.context = Context(adapter)
+        self._checkpoint = None
 
     def check(self):
         if self.cancel.is_set():
@@ -326,6 +328,13 @@ class Runtime:
 
     def _operation(self, n, params):
         kind = n["type"]
+        if kind == "wait_enter":
+            if self.pause is None:
+                raise StudioError("Wait for Enter requires a manual-resume handler")
+            self.pause(n)
+            if self.cancel.is_set():
+                raise Cancelled("Execution stopped")
+            return None
         if kind == "python":
             return self.code(n, "python", "run", inputs=params)
         if kind == "procedure":
@@ -353,10 +362,59 @@ class Runtime:
             return list(self.context.outputs.values())
         return self.adapter.execute(kind, {**n, **params}, self.context)
 
-    def _graph(self, graph, until):
+    @staticmethod
+    def _graph_key(nodes, edges):
+        # Code edits are allowed between Run until and Run from; rewiring is not.
+        return (tuple(sorted((key, node["type"]) for key, node in nodes.items())),
+                tuple(sorted((a, port, b) for (a, port), b in edges.items())))
+
+    def _save_checkpoint(self, nodes, edges, frames, scope_base):
+        active = list(self.context.loops[scope_base:])
+        self._checkpoint = (self._graph_key(nodes, edges), dict(frames), active)
+
+    def _frames_for_start(self, nodes, edges, start):
+        # A structured loop body is reachable from Body without crossing
+        # its own header or Done destination. Starting there needs a live iterator.
+        adjacency = defaultdict(list)
+        for (src, _), dst in edges.items():
+            adjacency[src].append(dst)
+        required = set()
+        for loop_id, n in nodes.items():
+            if n["type"] not in {"foreach", "while", "iterated"}:
+                continue
+            body = edges.get((loop_id, "body"))
+            if not body:
+                continue
+            visited = {loop_id, edges.get((loop_id, "done"))}
+            stack = [body]
+            while stack:
+                current = stack.pop()
+                if current in visited:
+                    continue
+                visited.add(current)
+                if current == start:
+                    required.add(loop_id)
+                    break
+                stack.extend(adjacency[current])
+        if not required:
+            return {}, []
+        cp = self._checkpoint
+        if not cp or cp[0] != self._graph_key(nodes, edges) or not required.issubset(cp[1]):
+            raise StudioError("Run from inside a loop requires an active loop from Run until. Start from the loop header or use Run until first.")
+        loops = [loop for loop in cp[2] if loop.id in required]
+        if {loop.id for loop in loops} != required:
+            raise StudioError("The selected node has no active loop iteration. Use Run until first.")
+        return {key: cp[1][key] for key in required}, loops
+
+    def _graph(self, graph, until, *, start=None, resume=None):
         nodes, edges, current = validate_graph(graph)
+        if start is not None:
+            current = start
         frames: dict[str, Frame] = {}
         scope_base = len(self.context.loops)
+        if resume is not None:
+            frames, loops = resume
+            self.context.loops.extend(loops)
         last = None
         try:
             while current:
@@ -380,6 +438,7 @@ class Runtime:
                         self._record(n, params, None, self.output(n, None, params), kind)
                         if current == until:
                             self.context.debug_loops = list(self.context.loops)
+                            self._save_checkpoint(nodes, edges, frames, scope_base)
                             return None, False
                         if kind == "break":
                             frames.pop(target)
@@ -432,6 +491,7 @@ class Runtime:
                 if current == until or branch == "end":
                     if current == until:
                         self.context.debug_loops = list(self.context.loops)
+                        self._save_checkpoint(nodes, edges, frames, scope_base)
                     return last, branch == "end"
                 next_id = edges.get((current, branch))
                 if branch in {"true", "false", "body", "done"} and next_id is None:
@@ -442,7 +502,7 @@ class Runtime:
             del self.context.loops[scope_base:]
 
     def run(self, graph, *, mode="pipeline", node_id=None, initial_inputs=None):
-        nodes, _, _ = validate_graph(graph)
+        nodes, edges, _ = validate_graph(graph)
         self.steps = 0
         if mode == "node":
             if node_id not in nodes:
@@ -477,6 +537,17 @@ class Runtime:
                 raise
             finally:
                 self.context.loops = saved_loops
+        if mode == "from":
+            if node_id not in nodes:
+                raise StudioError("Run from requires a valid node")
+            resume = self._frames_for_start(nodes, edges, node_id)
+            self._checkpoint = None  # iterators can only be consumed once
+            if initial_inputs is not None:
+                self.context.inputs = initial_inputs
+            self.context.debug_loops = []
+            result, _ = self._graph(graph, None, start=node_id, resume=resume)
+            return result
+        self._checkpoint = None
         self.context = Context(self.adapter, inputs=initial_inputs or {})
         if mode not in {"pipeline", "until"}:
             raise StudioError("Unknown execution mode")

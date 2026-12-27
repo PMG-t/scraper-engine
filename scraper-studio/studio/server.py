@@ -27,8 +27,9 @@ class Manager:
         self.lock = threading.RLock()
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="selenium")
         self.cancel = threading.Event()
-        self.runtime = Runtime(browser, self.event, self.cancel)
-        self.state = {"busy": False, "job": None, "revision": 0, "browser": browser.screenshot(),
+        self.resume_event = threading.Event()
+        self.runtime = Runtime(browser, self.event, self.cancel, pause=self.pause)
+        self.state = {"busy": False, "job": None, "paused": False, "pausedNode": None, "revision": 0, "browser": browser.screenshot(),
                       "picker": {"active": False, "selected": [], "candidates": [], "validation": None},
                       "logs": [], "results": {}, "raw": {}, "inputs": {}, "history": {}, "statuses": {},
                       "error": None, "traceback": None, "result": None}
@@ -68,6 +69,31 @@ class Manager:
         if kind in {"finished", "error"}:
             self.update(browser=self.browser.screenshot())
 
+    def pause(self, node):
+        self.resume_event.clear()
+        with self.lock:
+            self.state["statuses"][node["id"]] = "paused"
+            self.update(paused=True, pausedNode=node["id"], browser=self.browser.screenshot())
+        self.log(f"{node.get('name', node['id'])} · Waiting for manual resume")
+        try:
+            while not self.resume_event.wait(.1):
+                if self.cancel.is_set():
+                    raise Cancelled("Execution stopped")
+            if self.cancel.is_set():
+                raise Cancelled("Execution stopped")
+            with self.lock:
+                self.state["statuses"][node["id"]] = "running"
+                self.update(paused=False, pausedNode=None)
+            self.log("Execution resumed")
+        finally:
+            self.update(paused=False, pausedNode=None)
+
+    def resume(self):
+        with self.lock:
+            if not self.state["paused"] or self.resume_event.is_set() or self.cancel.is_set():
+                raise StudioError("No pipeline waiting for resume")
+            self.resume_event.set()
+
     def begin(self, name):
         with self.lock:
             if self.state["busy"]:
@@ -77,7 +103,7 @@ class Manager:
             self.cancel.clear()
 
     def finish(self):
-        self.update(busy=False, job=None)
+        self.update(busy=False, job=None, paused=False, pausedNode=None)
 
     def run(self, payload):
         graph = payload["graph"]
@@ -86,8 +112,10 @@ class Manager:
             raise StudioError("Confirm that the pipeline and its Python code are trusted")
         mode = payload.get("mode", "pipeline")
         self.begin("run")
-        if mode != "node":
+        if mode not in {"node", "from"}:
             self.update(results={}, raw={}, inputs={}, history={}, statuses={}, result=None)
+        elif mode == "from":
+            self.update(result=None)
         self.log(f"Run {mode}")
         def work():
             try:
@@ -189,6 +217,14 @@ def create_app(browser=None, token=None):
         except StudioError as exc:
             raise HTTPException(409 if manager.snapshot()["busy"] else 400, str(exc)) from exc
 
+    @app.post("/api/resume")
+    def resume():
+        try:
+            manager.resume()
+            return {"ok": True}
+        except StudioError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
     @app.post("/api/stop")
     def stop():
         manager.cancel.set()
@@ -203,7 +239,7 @@ def create_app(browser=None, token=None):
     def reset():
         try:
             manager.begin("reset")
-            manager.runtime = Runtime(manager.browser, manager.event, manager.cancel)
+            manager.runtime = Runtime(manager.browser, manager.event, manager.cancel, pause=manager.pause)
             manager.update(logs=[], history={}, results={}, raw={}, inputs={}, statuses={}, error=None, traceback=None, result=None)
             manager.finish()
             return {"ok": True}

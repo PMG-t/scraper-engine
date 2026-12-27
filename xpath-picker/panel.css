@@ -74,3 +74,5 @@ footer{padding:2px 12px 12px;display:flex;align-items:center;gap:5px;flex-wrap:w
 #candidateList.list{max-height:240px;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
 #selectedList.list{max-height:180px;overflow:auto}
 .xpath-label{display:flex;align-items:baseline;justify-content:space-between}
+
+.match-count.exact{color:var(--green)}.match-count.extra,.hint.warning{color:#99621b}

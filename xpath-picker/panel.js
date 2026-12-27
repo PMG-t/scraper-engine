@@ -71,7 +71,7 @@
     for(const c of state.candidates){
       const b=el('button','candidate'+(c.xpath===$('xpath').value?' chosen':''));b.dataset.xpath=c.xpath;
       const top=el('div','candidate-top');
-      top.append(el('span','',c.kind),el('span','match-count',c.count+' match'+(c.extra?' · +'+c.extra:'')));
+      top.append(el('span','',c.kind),el('span','match-count '+(c.extra?'extra':'exact'),(c.selectedMatches??state.selected.length)+'/'+(c.selectedCount??state.selected.length)+' selezionati · '+c.extra+' extra'));
       b.append(top,el('code','',c.xpath));
       b.addEventListener('click',()=>{setXPath(c.xpath);renderState(lastState);});
       list.append(b);
@@ -93,9 +93,9 @@
       const r=await send('validate',{xpath});
       if(epoch!==validationEpoch||id!==tabId)return;
       verifiedXPath=xpath;verifiedResult=r;
-      const misses=r.selectedCount-r.selectedMatches;
-      $('validation').className='hint '+(r.error||!r.count||misses?'invalid':'valid');
-      $('validation').textContent=r.error||r.count+' elementi corrispondenti'+(r.selectedCount?' · '+r.selectedMatches+'/'+r.selectedCount+' selezionati':'');
+      const misses=r.selectedCount-r.selectedMatches,extra=r.count-r.selectedMatches;
+      $('validation').className='hint '+(r.error||!r.count||misses?'invalid':r.selectedCount&&extra?'warning':'valid');
+      $('validation').textContent=r.error||r.count+' elementi corrispondenti'+(r.selectedCount?' · '+r.selectedMatches+'/'+r.selectedCount+' selezionati · '+extra+' extra':'');
       $('samples').replaceChildren();
       for(const s of r.samples)$('samples').append(el('li','',s.text||'<'+s.tag+(s.id?' #'+s.id:'')+'>'));
       $('preview').hidden=!r.samples.length;

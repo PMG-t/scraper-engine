@@ -199,6 +199,52 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(self.browser.page,1)
         self.assertEqual(self.rt.context.outputs["node_03"],True)
 
+    def test_visual_groups_do_not_change_execution(self):
+        original = preset("pagination")
+        grouped = preset("pagination")
+        grouped["groups"] = [{"id": "macro_1", "name": "Read pages", "collapsed": True,
+                              "members": ["node_02", "node_03", "node_04"]}]
+        expected = Runtime(FakeBrowser()).run(original)
+        self.assertEqual(Runtime(FakeBrowser()).run(grouped), expected)
+        grouped["groups"][0]["collapsed"] = False
+        self.assertEqual(Runtime(FakeBrowser()).run(grouped), expected)
+
+    def test_run_from_preserves_previous_data_and_browser(self):
+        g = preset("pagination")
+        self.rt.run(g, mode="until", node_id="node_02")
+        self.assertEqual(self.browser.page, 1)
+        self.assertEqual(self.rt.run(g, mode="from", node_id="node_03"), TITLES)
+        self.assertEqual(self.browser.page, 2)
+        self.assertEqual(len(self.rt.context.history["node_01"]), 1)
+        self.assertEqual(len(self.rt.context.history["node_02"]), 2)
+
+    def test_run_from_with_cached_values_and_missing_dependencies(self):
+        g = graph([
+            node("first", python="def run(ctx): ctx.variables['a'] = 7; return 3"),
+            node("second", input=[inp("x", type="int", source="first.output")],
+                 python="def run(inputs, ctx): return inputs['x'] + ctx.variables['a']"),
+            node("third", input=[inp("x", type="int", source="second.output")],
+                 python="def run(inputs): return inputs['x'] * 2"),
+        ], [link("first", "second"), link("second", "third")])
+        with self.assertRaisesRegex(StudioError, "Source node has not been executed"):
+            self.rt.run(g, mode="from", node_id="second")
+        self.rt.run(g, mode="until", node_id="first")
+        self.assertEqual(self.rt.run(g, mode="from", node_id="second"), 20)
+        self.assertEqual(len(self.rt.context.history["first"]), 1)
+        self.assertEqual(len(self.rt.context.history["second"]), 1)
+
+    def test_run_from_inside_loop_keeps_iterator(self):
+        g = preset("foreach")
+        with self.assertRaisesRegex(StudioError, "active loop"):
+            self.rt.run(g, mode="from", node_id="node_04")
+        self.rt.run(g, mode="until", node_id="node_03")
+        self.assertEqual(self.rt.run(g, mode="from", node_id="node_04"),
+                         [{"title": t, "index": i} for i, t in enumerate(TITLES[:3])])
+        self.assertEqual(len(self.rt.context.history["node_01"]), 1)
+        self.assertEqual(len(self.rt.context.history["node_04"]), 3)
+        with self.assertRaisesRegex(StudioError, "active loop"):
+            self.rt.run(g, mode="from", node_id="node_04")
+
 
 if __name__ == "__main__":
     unittest.main()
