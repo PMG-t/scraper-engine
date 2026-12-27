@@ -37,7 +37,7 @@ function makeNode(id,type,name,x,y,extra={}){
 let nodes=[],links=[],entryId=null,scopeStack=[],projectInputs={},xpathConfig={},loading=false,rootName='catalog_scraper';
 const edge=(from,to,fromPort='out',kind='control')=>({from,to,fromPort,kind});
 function loadPreset(name){
- preset=name;counter=6;scopeStack=[];entryId='node_01';rootName='catalog_scraper';projectInputs={};trustAccepted=false;executionHistory={};resultByNode={};rawByNode={};logEntries=[];
+ preset=name;$('flowPreset').value=name;counter=6;scopeStack=[];entryId='node_01';rootName='catalog_scraper';projectInputs={};trustAccepted=false;executionHistory={};resultByNode={};rawByNode={};logEntries=[];
  const open=makeNode('node_01','open','open_catalog',20,10),read=makeNode('node_02','read','read_products',20,145),next=makeNode('node_04','click','next_page',276,145,{xpath:"//button[@aria-label='Next page']",multiple:false,safe:false}),end=makeNode('node_05','end','end',276,290,{collectFrom:'node_02'});
  if(name==='pagination'){
   nodes=[open,read,makeNode('node_03','if','has_next_page',20,290,{conditionMode:'xpath_enabled',xpath:"//button[@aria-label='Next page']",conditionCode:'def condition(ctx, inputs):\n    return any(e.is_enabled() for e in\n               ctx.driver.find_elements("xpath", inputs["xpath"]))'}),next,end];
@@ -71,7 +71,7 @@ function openProcedure(n){
  if(!n.subgraph)n.subgraph={name:n.name,nodes:[],links:[],entry:null};
  syncScope();scopeStack.push({owner:n,nodes,links,entryId,chosen});nodes=n.subgraph.nodes;links=n.subgraph.links;entryId=n.subgraph.entry;chosen=nodes[0]?.id;tab='config';renderScope();
 }
-function renderScope(){ $('parentGraph').hidden=!scopeStack.length;$('graphName').textContent=scopeStack.length?scopeStack.at(-1).owner.name:'main';$('entryLabel').textContent=' / Procedure';renderNodes();renderInspector();renderResult();requestAnimationFrame(fit);}
+function renderScope(){ $('projectName').textContent=rootName;$('projectName').title=rootName;$('parentGraph').hidden=!scopeStack.length;$('graphName').textContent=scopeStack.length?scopeStack.at(-1).owner.name:'main';$('entryLabel').textContent=' / Procedure';renderNodes();renderInspector();renderResult();requestAnimationFrame(fit);}
 function exitProcedure(){if(!scopeStack.length)return;syncScope();const p=scopeStack.pop();nodes=p.nodes;links=p.links;entryId=p.entryId;chosen=p.chosen;renderScope();}
 $('parentGraph').onclick=exitProcedure;
 function allNodes(graph){return (graph.nodes||[]).flatMap(n=>[n,...(n.subgraph?allNodes(n.subgraph):[])]);}
@@ -88,7 +88,7 @@ function hydrate(g){
   for(const l of graph.links)if(!l||!ids.has(l.from)||!ids.has(l.to)||!['control','data'].includes(l.kind))throw Error('Collegamento non valido.');
  }
  validateGraphShape(g);
- loading=true;scopeStack=[];nodes=g.nodes;links=g.links;entryId=g.entry||null;rootName=g.name||'pipeline';projectInputs=g.inputs||{};xpathConfig=g.xpaths||{};counter=Math.max(0,...allNodes(g).map(n=>Number(String(n.id).replace(/^node_/,''))||0))+1;chosen=nodes[0]?.id;tab='config';resultTab='table';trustAccepted=false;renderScope();loading=false;persistLater();
+ loading=true;$('flowPreset').value='';scopeStack=[];nodes=g.nodes;links=g.links;entryId=g.entry||null;rootName=g.name||'pipeline';projectInputs=g.inputs||{};xpathConfig=g.xpaths||{};counter=Math.max(0,...allNodes(g).map(n=>Number(String(n.id).replace(/^node_/,''))||0))+1;chosen=nodes[0]?.id;tab='config';resultTab='table';trustAccepted=false;renderScope();loading=false;persistLater();
 }
 
 const opIcon=t=>'<span class="operation-icon '+types[t].color+'">'+icon(types[t].icon)+'</span>';
@@ -572,6 +572,32 @@ function openPythonDialog(n,prop,start=0,end=start){
 $('closePythonDialog').onclick=()=>$('pythonDialog').close();
 $('pythonDialog').addEventListener('close',()=>{$('pythonDialogEditor').replaceChildren();});
 
+async function newProject(){
+ if(apiState.busy||pending){toast('Ferma prima il runtime.');return;}
+ const name=prompt('Nome del nuovo progetto','new_pipeline');
+ if(name===null)return;
+ const title=name.trim();
+ if(!title){toast('Inserisci un nome per il progetto.');return;}
+ if(!confirm('Creare un nuovo progetto? La pipeline corrente verrà sostituita. Esportala prima se vuoi conservarla.'))return;
+ pending=true;$('newProject').disabled=true;
+ try{
+  if(apiState.browser?.connected&&(picking||apiState.picker?.active||apiState.picker?.selected?.length||apiState.picker?.validation||apiState.picker?.candidates?.length)){
+   apiState.picker=await api('picker/stop',{});
+   updatePicking(false);
+  }
+  await api('reset',{});
+  executionHistory={};resultByNode={};rawByNode={};logEntries=[];
+  armed=null;drag=null;picked=[];zoom=1;pan={x:22,y:16};applyTransform();
+  hydrate({name:title,nodes:[],links:[],entry:null,inputs:{},xpaths:{}});
+  clearTimeout(saveTimer);
+  try{localStorage.setItem('scraperStudio.project.v1',JSON.stringify(exportProject()));}catch{}
+  renderLogs();
+  await refreshState();
+  toast('Nuovo progetto creato.');
+ }catch(e){toast(e.message);}
+ finally{pending=false;$('newProject').disabled=false;}
+}
+$('newProject').onclick=newProject;
 $('savePipeline').onclick=()=>{const json=exportProject(),blob=new Blob([JSON.stringify(json,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=rootName+'.studio.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Pipeline esportata.');};
 $('loadPipeline').onclick=()=>$('pipelineFile').click();
 $('pipelineFile').onchange=async e=>{try{let file=e.target.files[0];if(!file)return;if(apiState.busy)throw Error('Ferma prima il runtime.');await api('reset',{});hydrate(JSON.parse(await file.text()));await refreshState();toast('Pipeline caricata.');}catch(x){toast(x.message)}finally{e.target.value=''}};
