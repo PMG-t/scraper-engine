@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XPath Mapper</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><div class="logo" aria-hidden="true">⌖</div><div><h1>XPath Mapper</h1><p>DOM → configurazione</p></div></div>
+    <div id="connection" class="connection"><span></span> Connessione…</div>
+  </header>
+  <main>
+    <section class="page-section">
+      <div class="section-title"><h2>Pagina corrente</h2><button id="refresh" class="icon-button" title="Aggiorna pagina" aria-label="Aggiorna pagina">↻</button></div>
+      <p class="url" id="url">—</p>
+      <button id="togglePick" class="primary wide" disabled><span aria-hidden="true">⌖</span> Seleziona elementi</button>
+      <p id="pickHint" class="hint">Attiva la selezione, poi clicca gli elementi della pagina.</p>
+    </section>
+    <section>
+      <div class="section-title"><h2>Elementi selezionati <span id="selectionCount" class="count">0</span></h2><button id="clear" class="text-button" disabled>Svuota</button></div>
+      <div id="selectedList" class="empty">Nessun elemento selezionato.</div>
+    </section>
+    <section>
+      <div class="section-title"><h2>XPath suggeriti</h2><span class="subtle" id="candidateCount"></span></div>
+      <div id="candidateList" class="empty">Seleziona almeno un elemento.</div>
+    </section>
+    <section class="editor-section">
+      <div class="section-title"><h2 id="editorTitle">Nuova mappatura</h2><button id="cancelEdit" class="text-button" hidden>Annulla modifica</button></div>
+      <div class="xpath-label"><label for="xpath">XPath</label><button id="copyXPath" class="text-button">Copia XPath</button></div>
+      <textarea id="xpath" rows="3" placeholder="//article//h2" spellcheck="false"></textarea>
+      <div class="validate-row"><div id="validation" class="hint" role="status">Inserisci o scegli un XPath.</div><button id="validate" class="secondary" disabled>Verifica</button></div>
+      <div id="preview" hidden>
+        <div class="preview-title">Anteprima corrispondenze</div>
+        <ol id="samples"></ol>
+      </div>
+      <label for="group">Gruppo <span class="subtle">facoltativo · separa con punti</span></label>
+      <input id="group" list="groups" placeholder="catalog.product" autocomplete="off" spellcheck="false">
+      <datalist id="groups"></datalist>
+      <label for="label">Label</label>
+      <input id="label" placeholder="product_title" autocomplete="off" spellcheck="false">
+      <button id="save" class="primary wide" disabled>Salva mappatura</button>
+      <p id="feedback" class="feedback" role="status" hidden></p>
+    </section>
+    <section>
+      <div class="section-title"><h2>Configurazione <span id="savedCount" class="count">0</span></h2><button id="copyJSON" class="text-button" disabled>Copia JSON</button></div>
+      <div id="savedList" class="empty">Le mappature salvate appariranno qui.</div>
+      <button id="export" class="secondary wide" disabled>↓ Esporta JSON</button>
+      <p class="hint">Salvata localmente in Chrome, anche cambiando pagina.</p>
+    </section>
+  </main>
+  <footer><span class="dot selected-dot"></span> Selezionati <span class="dot match-dot"></span> Corrispondenze <span class="dot hover-dot"></span> Hover</footer>
+  <script src="config.js"></script><script src="panel.js"></script>
+</body>
+</html>
