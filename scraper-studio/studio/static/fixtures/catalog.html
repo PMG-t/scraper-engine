@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Studio Supply — Product catalog</title>
+<style>body{margin:0;background:#f5f7f6;color:#26382d;font:16px/1.5 system-ui}header{background:white;border-bottom:1px solid #dfe5df;padding:20px 36px;font-weight:700;color:#285d46}main{max-width:760px;margin:auto;padding:32px 26px}h1{font-size:32px;letter-spacing:-.7px;margin:6px 0}.sub{color:#738277;font-size:13px;margin:0 0 22px}.product{background:white;border:1px solid #dae3dd;border-radius:10px;padding:20px;margin-bottom:12px;display:grid;grid-template-columns:1fr auto;gap:8px}.product-title{font-size:18px;margin:0;font-weight:650}.price{font-weight:650}.product-meta{color:#75877a;font-size:12px}.stock{color:#33704c;background:#e6f4eb;border-radius:6px;padding:3px 8px;font-size:12px}.foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:#75877a}.next{padding:9px 16px;border:1px solid #cfddd3;background:#fff;border-radius:6px;color:#285d46;font-weight:650;cursor:pointer}.next:disabled{opacity:.4;cursor:default}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}</style>
+<header>◈ Studio Supply <small style="font-weight:400;float:right">Inventory / Catalog</small></header>
+<main><small style="color:#819284;letter-spacing:1.2px;font-size:11px">INVENTORY MANAGEMENT</small><h1>Product catalog</h1><p class="sub" id="summary"></p><div id="catalog"></div><div class="foot"><span id="counts"></span><button class="next" aria-label="Next page">Next page →</button></div></main>
+<script>
+const items=[["Field Notes","18.00","ST-001","Stationery"],["Atlas desk lamp","84.00","ST-002","Lighting"],["Studio chair","129.00","ST-003","Furniture"],["Mono shelf","63.00","ST-004","Storage"]];
+const page=Number(new URLSearchParams(location.search).get("page"))===2?2:1,rows=page===1?items.slice(0,3):items.slice(3);
+document.querySelector("#summary").textContent=rows.length+" products · Page "+page+" of 2";
+document.querySelector("#catalog").innerHTML=rows.map(x=>'<article class="product"><h2 class="product-title"><a href="detail.html?sku='+x[2]+'">'+x[0]+'</a></h2><span class="price">€ '+x[1]+'</span><div class="product-meta"><span>'+x[2]+' · '+x[3]+'</span></div><span class="stock">In stock</span></article>').join("");
+document.querySelector("#counts").textContent=page===1?"1–3 of 4":"4 of 4";const next=document.querySelector(".next");next.disabled=page===2;next.onclick=()=>location.href="catalog.html?page=2";
+</script></html>

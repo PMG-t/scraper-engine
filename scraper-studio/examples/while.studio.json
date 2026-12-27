@@ -1,0 +1,241 @@
+{
+  "format": "scraper-studio",
+  "version": 1,
+  "name": "while",
+  "entry": "node_01",
+  "nodes": [
+    {
+      "id": "node_01",
+      "type": "open",
+      "name": "open_catalog",
+      "x": 20,
+      "y": 10,
+      "xpath": "//h2[@class='product-title']",
+      "multiple": true,
+      "safe": true,
+      "attribute": "text",
+      "url": "/fixtures/catalog.html",
+      "input": [
+        {
+          "name": "url",
+          "type": "str",
+          "source": "manual",
+          "value": "/fixtures/catalog.html"
+        }
+      ],
+      "output": [
+        {
+          "name": "result",
+          "type": "str",
+          "source": "operation",
+          "value": ""
+        }
+      ],
+      "preInput": "def pre_input(inputs):\n    return inputs",
+      "preOutput": "def pre_output(result):\n    return result",
+      "python": "def run(inputs):\n    return inputs",
+      "conditionMode": "xpath",
+      "conditionCode": "def condition(ctx, inputs):\n    return bool(ctx.driver.find_elements(\"xpath\", inputs[\"xpath\"]))",
+      "sourceMode": "input",
+      "iterableCode": "def iterable(ctx, inputs):\n    return inputs[\"items\"]",
+      "loopVariable": "item",
+      "maxIterations": 100,
+      "times": 3,
+      "loopTarget": "",
+      "collectFrom": ""
+    },
+    {
+      "id": "node_03",
+      "type": "while",
+      "name": "while_page_available",
+      "x": 20,
+      "y": 145,
+      "xpath": "//h2[@class='product-title']",
+      "multiple": true,
+      "safe": true,
+      "attribute": "text",
+      "url": "/fixtures/catalog.html",
+      "input": [
+        {
+          "name": "condition",
+          "type": "bool",
+          "source": "manual",
+          "value": "True"
+        },
+        {
+          "name": "xpath",
+          "type": "str",
+          "source": "manual",
+          "value": "//h2[@class='product-title']"
+        }
+      ],
+      "output": [
+        {
+          "name": "result",
+          "type": "dict",
+          "source": "operation",
+          "value": ""
+        }
+      ],
+      "preInput": "def pre_input(inputs):\n    return inputs",
+      "preOutput": "def pre_output(result):\n    return result",
+      "python": "def run(inputs):\n    return inputs",
+      "conditionMode": "pages",
+      "conditionCode": "def condition(ctx, inputs):\n    return ctx.page_available",
+      "sourceMode": "input",
+      "iterableCode": "def iterable(ctx, inputs):\n    return inputs[\"items\"]",
+      "loopVariable": "item",
+      "maxIterations": 10,
+      "times": 3,
+      "loopTarget": "",
+      "collectFrom": ""
+    },
+    {
+      "id": "node_02",
+      "type": "read",
+      "name": "read_products",
+      "x": 276,
+      "y": 10,
+      "xpath": "//h2[@class='product-title']",
+      "multiple": true,
+      "safe": true,
+      "attribute": "text",
+      "url": "/fixtures/catalog.html",
+      "input": [
+        {
+          "name": "xpath",
+          "type": "str",
+          "source": "manual",
+          "value": "//h2[@class='product-title']"
+        }
+      ],
+      "output": [
+        {
+          "name": "result",
+          "type": "list[str]",
+          "source": "operation",
+          "value": ""
+        }
+      ],
+      "preInput": "def pre_input(inputs):\n    return inputs",
+      "preOutput": "def pre_output(result):\n    return result",
+      "python": "def run(inputs):\n    return inputs",
+      "conditionMode": "xpath",
+      "conditionCode": "def condition(ctx, inputs):\n    return bool(ctx.driver.find_elements(\"xpath\", inputs[\"xpath\"]))",
+      "sourceMode": "input",
+      "iterableCode": "def iterable(ctx, inputs):\n    return inputs[\"items\"]",
+      "loopVariable": "item",
+      "maxIterations": 100,
+      "times": 3,
+      "loopTarget": "",
+      "collectFrom": ""
+    },
+    {
+      "id": "node_04",
+      "type": "click",
+      "name": "next_page",
+      "x": 276,
+      "y": 145,
+      "xpath": "//button[@aria-label='Next page']",
+      "multiple": false,
+      "safe": false,
+      "attribute": "text",
+      "url": "/fixtures/catalog.html",
+      "input": [
+        {
+          "name": "xpath",
+          "type": "str",
+          "source": "manual",
+          "value": "//button[@aria-label='Next page']"
+        }
+      ],
+      "output": [
+        {
+          "name": "result",
+          "type": "None",
+          "source": "operation",
+          "value": ""
+        }
+      ],
+      "preInput": "def pre_input(inputs):\n    return inputs",
+      "preOutput": "def pre_output(result):\n    return result",
+      "python": "def run(inputs):\n    return inputs",
+      "conditionMode": "xpath",
+      "conditionCode": "def condition(ctx, inputs):\n    return bool(ctx.driver.find_elements(\"xpath\", inputs[\"xpath\"]))",
+      "sourceMode": "input",
+      "iterableCode": "def iterable(ctx, inputs):\n    return inputs[\"items\"]",
+      "loopVariable": "item",
+      "maxIterations": 100,
+      "times": 3,
+      "loopTarget": "",
+      "collectFrom": ""
+    },
+    {
+      "id": "node_05",
+      "type": "end",
+      "name": "end",
+      "x": 20,
+      "y": 290,
+      "xpath": "//h2[@class='product-title']",
+      "multiple": true,
+      "safe": true,
+      "attribute": "text",
+      "url": "/fixtures/catalog.html",
+      "input": [],
+      "output": [
+        {
+          "name": "result",
+          "type": "list",
+          "source": "operation",
+          "value": ""
+        }
+      ],
+      "preInput": "def pre_input(inputs):\n    return inputs",
+      "preOutput": "def pre_output(result):\n    return result",
+      "python": "def run(inputs):\n    return inputs",
+      "conditionMode": "xpath",
+      "conditionCode": "def condition(ctx, inputs):\n    return bool(ctx.driver.find_elements(\"xpath\", inputs[\"xpath\"]))",
+      "sourceMode": "input",
+      "iterableCode": "def iterable(ctx, inputs):\n    return inputs[\"items\"]",
+      "loopVariable": "item",
+      "maxIterations": 100,
+      "times": 3,
+      "loopTarget": "",
+      "collectFrom": "node_02"
+    }
+  ],
+  "links": [
+    {
+      "from": "node_01",
+      "to": "node_03",
+      "fromPort": "out",
+      "kind": "control"
+    },
+    {
+      "from": "node_03",
+      "to": "node_02",
+      "fromPort": "body",
+      "kind": "control"
+    },
+    {
+      "from": "node_02",
+      "to": "node_04",
+      "fromPort": "out",
+      "kind": "control"
+    },
+    {
+      "from": "node_04",
+      "to": "node_03",
+      "fromPort": "out",
+      "kind": "control"
+    },
+    {
+      "from": "node_03",
+      "to": "node_05",
+      "fromPort": "done",
+      "kind": "control"
+    }
+  ],
+  "inputs": {},
+  "xpaths": {}
+}
