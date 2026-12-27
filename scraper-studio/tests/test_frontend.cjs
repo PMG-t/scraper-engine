@@ -8,7 +8,7 @@ function makeElement(){
  querySelector(){return makeElement()},getBoundingClientRect(){return {width:550,height:460,left:0,top:0}},focus(){}};
 }
 const document={
- body:makeElement(),activeElement:null,hidden:false,
+ documentElement:{dataset:{}},body:makeElement(),activeElement:null,hidden:false,
  getElementById(id){if(!elements.has(id))elements.set(id,makeElement());return elements.get(id)},
  querySelector(s){return s.startsWith('meta')?{content:"fake-token"}:null},
  querySelectorAll(){return []},createElementNS(){return makeElement()},createElement(){return makeElement()},addEventListener(){}
@@ -17,12 +17,32 @@ const state={busy:false,revision:0,browser:{connected:false},picker:{active:fals
 const context=vm.createContext({
  document,window:{addEventListener(){}},innerWidth:1440,console,assert,URL,Blob,
  localStorage:{getItem(){return null},setItem(){}},
- setTimeout(){return 1},clearTimeout(){},setInterval(){},requestAnimationFrame(){},
+ setTimeout(){return 1},clearTimeout(){},setInterval(fn){context.poll=fn},requestAnimationFrame(){},
  fetch:async()=>({ok:true,json:async()=>state}),confirm:()=>true,prompt:(p,v)=>v,navigator:{clipboard:{writeText:async()=>{}}}
 });
 const source=fs.readFileSync(path.join(__dirname,"../studio/static/studio.js"),"utf8");
-vm.runInContext(source+String.raw`
+const tests=vm.runInContext(source+String.raw`
 assert.equal(nodes.length,5);
+assert.equal(document.documentElement.dataset.theme,'dark');
+$('themeToggle').onclick();assert.equal(document.documentElement.dataset.theme,'light');
+$('themeToggle').onclick();assert.equal(document.documentElement.dataset.theme,'dark');
+const original=nodes[1],stableId=original.id,stableLinks=JSON.stringify(links);
+assert.equal(renameNode(original,'Extract titles'),true);
+assert.equal(original.name,'Extract titles');assert.equal(original.id,stableId);
+assert.equal(JSON.stringify(links),stableLinks);
+assert.equal(renameNode(original,''),false);
+assert.equal(renameNode(original,nodes[0].name),false);
+assert.equal(renameNode(original,'read_products'),true);
+const route=routeEdge({x:100,y:100,dx:0,dy:1},{x:100,y:350,dx:0,dy:-1},
+ [{id:'a',left:50,right:150,top:25,bottom:100},{id:'obstacle',left:50,right:150,top:180,bottom:260},{id:'b',left:50,right:150,top:350,bottom:420}],'a','b');
+assert.equal(route[0].x,100);assert.equal(route.at(-1).y,350);
+assert.ok(route.some(p=>p.x<40||p.x>160),'must avoid intermediate node');
+for(let i=1;i<route.length;i++)assert.ok(route[i].x===route[i-1].x||route[i].y===route[i-1].y);
+assert.ok(roundedPath(route).includes(' Q'));
+const reverse=routeEdge({x:100,y:350,dx:0,dy:1},{x:100,y:100,dx:0,dy:-1},
+ [{id:'a',left:50,right:150,top:275,bottom:350},{id:'b',left:50,right:150,top:100,bottom:175}],'a','b');
+assert.ok(reverse[1].y>350);assert.ok(reverse.at(-2).y<100);
+
 assert.equal(getEntry().id,'node_01');
 assert.equal(nodes.find(n=>n.id==='node_03').type,'if');
 loadPreset('while');assert.equal(nodes.find(n=>n.id==='node_03').type,'while');
@@ -71,5 +91,60 @@ assert.equal($('runFrom').disabled,false);
 const oldExecute=execute;let capturedMode=null;execute=mode=>capturedMode=mode;
 $('runFrom').onclick();assert.equal(capturedMode,'from');execute=oldExecute;
 chooseMacro(groups[0].id);assert.equal($('runFrom').disabled,true);
+;(async()=>{
+ await refreshState();
+ choose('node_01');
+ let release,started;
+ const calls=[];
+ let remote={...apiState,revision:renderRevision+1,busy:false,browser:{connected:true}};
+ let snapshotStarted=new Promise(resolve=>started=resolve);
+ globalThis.fetch=async(path,opt)=>{
+  calls.push(path);
+  if(path==='/api/browser/snapshot'){
+   remote={...remote,revision:remote.revision+1,busy:true,job:'browser:snapshot'};
+   started();
+   await new Promise(resolve=>release=resolve);
+   remote={...remote,revision:remote.revision+1,busy:false,job:null};
+  }
+  return {ok:true,json:async()=>path==='/api/state'?remote:{}};
+ };
+ const pollTask=poll();
+ await snapshotStarted;
+ assert.equal(pending,false,'background refresh must not reserve foreground');
+ await refreshState();
+ assert.equal($('runFrom').disabled,false);
+ assert.equal($('pickButton').disabled,false);
+ const chosenAtClick=chosen;
+ const runTask=execute('from');
+ assert.equal(pending,true);
+ assert.equal(calls.includes('/api/run'),false);
+ release();
+ await Promise.all([runTask,pollTask]);
+ assert.equal(calls.filter(p=>p==='/api/run').length,1);
+ assert.equal(pending,false);
+ // Picker manual commands use the same foreground reservation.
+ backgroundJob=new Promise(resolve=>release=resolve);
+ const pickTask=command('picker/start');
+ assert.equal(calls.includes('/api/picker/start'),false);
+ const duplicate=await command('browser/click');
+ assert.equal(duplicate,null);
+ assert.equal(pending,true);
+ backgroundJob=null;release();
+ await pickTask;
+ assert.equal(calls.filter(p=>p==='/api/picker/start').length,1);
+ assert.equal(pending,false);
+ // True run remains exclusive; stale response cannot roll the UI back.
+ remote={...remote,revision:remote.revision+1,busy:true,job:'run'};
+ await refreshState();
+ assert.equal($('runFrom').disabled,true);
+ const blocked=await command('picker/start');
+ assert.equal(blocked,null);
+ assert.equal(calls.filter(p=>p==='/api/picker/start').length,1);
+ assert.equal(pending,false);
+ remote={...remote,revision:remote.revision-1,busy:false,job:null};
+ await refreshState();
+ assert.equal(apiState.job,'run');
+})()
+
 `,context,{filename:"studio.js"});
-setImmediate(()=>console.log("PASS: UI bootstrap, presets, procedure, macro groups, port routing/import, wait node"));
+tests.then(()=>console.log("PASS: UI bootstrap, graph/presets, macro groups, wait node, background/foreground scheduling")).catch(error=>{console.error(error);process.exitCode=1;});

@@ -2,11 +2,33 @@ import time
 import unittest
 
 from fastapi.testclient import TestClient
-from studio.server import create_app
+from studio.server import create_app, Manager
+from studio.runtime import StudioError
 from test_runtime import FakeBrowser, preset, node, link, graph, inp
 
 
 class ServerTests(unittest.TestCase):
+    def test_background_sync_preserves_errors_and_runtime_exclusivity(self):
+        manager = Manager(FakeBrowser())
+        try:
+            manager.update(error="Pipeline failure", traceback="example traceback")
+            for family, action in [("browser", "snapshot"), ("picker", "state")]:
+                manager.command(family, action, {}).result(timeout=3)
+                state = manager.snapshot()
+                self.assertFalse(state["busy"])
+                self.assertEqual(state["error"], "Pipeline failure")
+                self.assertEqual(state["traceback"], "example traceback")
+            manager.begin("run")
+            with self.assertRaisesRegex(StudioError, "browser/runtime is busy"):
+                manager.command("browser", "snapshot", {})
+            with self.assertRaisesRegex(StudioError, "browser/runtime is busy"):
+                manager.command("picker", "start", {})
+            manager.finish()
+            self.assertIsNone(manager.snapshot()["error"])
+        finally:
+            manager.close()
+
+
     def test_local_api_and_async_run(self):
         app = create_app(FakeBrowser(), token="test-token")
         with TestClient(app) as c:

@@ -19,6 +19,11 @@ from .browser import Browser
 from .runtime import Cancelled, Runtime, StudioError, preview, validate_graph
 
 STATIC = Path(__file__).with_name("static")
+BACKGROUND_JOBS = {"browser:snapshot", "picker:state"}
+
+
+class RuntimeBusy(StudioError):
+    """The worker was already reserved; the rejected command never started."""
 
 
 class Manager:
@@ -97,8 +102,10 @@ class Manager:
     def begin(self, name):
         with self.lock:
             if self.state["busy"]:
-                raise StudioError("The browser/runtime is busy")
-            self.state.update(busy=True, job=name, error=None, traceback=None)
+                raise RuntimeBusy("The browser/runtime is busy")
+            self.state.update(busy=True, job=name)
+            if name not in BACKGROUND_JOBS:
+                self.state.update(error=None, traceback=None)
             self.state["revision"] += 1
             self.cancel.clear()
 
@@ -136,7 +143,8 @@ class Manager:
         self.pool.submit(work)
 
     def command(self, family, action, payload):
-        self.begin(f"{family}:{action}")
+        job = f"{family}:{action}"
+        self.begin(job)
         def work():
             try:
                 if family == "browser":
@@ -149,7 +157,8 @@ class Manager:
                     self.update(picker=data, browser=self.browser.screenshot())
                 return data
             except Exception as exc:
-                self.update(error=str(exc))
+                if job not in BACKGROUND_JOBS:
+                    self.update(error=str(exc))
                 raise
             finally:
                 self.finish()
@@ -214,8 +223,10 @@ def create_app(browser=None, token=None):
                 raise StudioError("Graph required")
             manager.run(payload)
             return {"accepted": True}
+        except RuntimeBusy as exc:
+            raise HTTPException(409, str(exc)) from exc
         except StudioError as exc:
-            raise HTTPException(409 if manager.snapshot()["busy"] else 400, str(exc)) from exc
+            raise HTTPException(400, str(exc)) from exc
 
     @app.post("/api/resume")
     def resume():
@@ -253,8 +264,10 @@ def create_app(browser=None, token=None):
         try:
             future = manager.command(family, action, payload)
             return await asyncio.wrap_future(future)
+        except RuntimeBusy as exc:
+            raise HTTPException(409, str(exc)) from exc
         except Exception as exc:
-            raise HTTPException(409 if manager.snapshot()["busy"] else 400, str(exc)) from exc
+            raise HTTPException(400, str(exc)) from exc
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     app.mount("/fixtures", StaticFiles(directory=STATIC / "fixtures"), name="fixtures")
