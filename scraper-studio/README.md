@@ -20,7 +20,7 @@ scraper-engine/
 └── setup.py
 ```
 
-Prerequisiti: Python 3.10+ e Chrome installato. Selenium Manager risolve il driver compatibile; al primo avvio può richiedere accesso a Internet. Per un binario Chrome personalizzato è possibile impostare la variabile d'ambiente `STUDIO_CHROME_BINARY`.
+Prerequisiti: Python 3.10+ e Chrome installato. Node.js (18+ consigliato) e npm servono una sola volta per compilare il nuovo editor CodeMirror; il backend rimane Python. Selenium Manager risolve il driver compatibile; al primo avvio può richiedere accesso a Internet. Per un binario Chrome personalizzato è possibile impostare la variabile d'ambiente `STUDIO_CHROME_BINARY`.
 
 Dalla radice del repository:
 
@@ -36,6 +36,8 @@ Attiva l'ambiente:
 
 ```bash
 python -m pip install -r requirements.txt
+npm install
+npm run build
 python -m studio
 ```
 
@@ -60,6 +62,70 @@ Chrome viene avviato soltanto quando necessario. Il browser gestito da Selenium 
 6. Prova gli altri esempi **Pagination · While** e **Products · For Each**.
 
 Le fixture sono vere pagine HTML servite dal backend e visitate da Selenium, non un browser finto. Puoi sostituire l'URL del nodo Open page con qualunque URL HTTP(S) consentito dal sito.
+
+## Python Notebook
+
+Apri **Notebook** dalla barra superiore. Il modale contiene celle Python
+eseguibili singolarmente (Ctrl/Cmd+Enter) o in sequenza (Run all); Shift+Enter
+esegue e passa alla cella successiva. Le celle condividono un namespace, con
+output di print, display, ultima espressione, eccezioni e anteprima di tabelle.
+Il notebook salva le sorgenti localmente nel browser e importa/esporta file
+.ipynb v4. L'importazione non esegue codice e non ripristina gli output
+precedenti. Le celle Markdown sono editabili come testo.
+
+La sidebar Context è lo stesso inspector del dock: puoi nasconderla,
+ridimensionarla e leggere le variabili durante la sperimentazione. Il notebook
+utilizza **lo stesso processo Python e lo stesso worker Selenium** dei nodi.
+È eseguibile quando il runtime è libero o durante Wait for Enter; Resume viene
+bloccato finché la cella in corso non termina. Un comando Python bloccato non
+può essere interrotto forzatamente senza interrompere il processo di Studio.
+
+```python
+ctx.variables["c"] = 1
+node_outputs               # alias di ctx.outputs, per ID nodo
+node_inputs                # alias di ctx.node_inputs, ultimi input risolti
+node_raw                   # alias di ctx.node_raw, ultimi risultati grezzi
+ctx.by_name("read_11")      # output per nome del nodo
+ctx.xpath("//a")            # WebElement reali, nella pagina corrente
+ctx.driver.current_url      # driver Selenium attivo (lo avvia se necessario)
+ctx.scraper                 # istanza Scraper reale
+```
+
+Gli input e gli output sono gli oggetti reali dell'ultima esecuzione
+completata di ogni nodo, non copie JSON. Il loro contenuto può quindi cambiare
+se viene modificato in place. `ctx.inputs` resta l'input globale della pipeline.
+Gli alias `driver` e `scraper` sono disponibili quando il browser è già avviato;
+gli attributi su `ctx` funzionano sempre come nei nodi. Il namespace del
+notebook viene rinnovato se cambia l'istanza del Context (ad esempio Run
+Pipeline, Run Until o Reset); Reset namespace azzera solo i nomi locali del
+notebook e non il contesto della pipeline. Il codice passa dal normale
+`Runtime.code` dei nodi; moduli e pacchetti già configurati nel runtime
+rimangono accessibili. Non usare codice non fidato: il notebook non è una
+sandbox. Non sono supportati magic IPython o widget Jupyter.
+
+## Runtime Context
+
+Apri la tab **Context** nel dock inferiore a destra, accanto a Output, Raw,
+Input e History. Usa i separatori e i controlli del dock per ridimensionarlo
+o minimizzarlo. Le
+sezioni Variables, Outputs, Inputs, Loop e History mostrano snapshot del
+contesto reale dopo ogni nodo e durante Wait for Enter. I tipi Python sono
+mantenuti nell’anteprima; set e tuple sono mostrati come array nell’anteprima
+JSON ma non trasformati nel runtime.
+
+Aggiungi, modifica o elimina variabili principali di `ctx.variables` quando
+il runtime è fermo o in pausa. Outputs, Inputs, Loop e History sono di sola
+lettura. I valori complessi, ciclici o troncati non possono essere modificati
+via JSON, per evitare perdita di dati; è comunque possibile eliminarli
+esplicitamente. La scheda Loop mostra i frame attivi o il checkpoint di Run
+Until. Le referenze usano gli ID reali dei nodi.
+
+Il pannello non esegue Python e non interroga il DOM: legge snapshot limitati
+a 60 figli per collezione, 120 radici per sezione e le ultime 15 voci per
+cronologia. Le modifiche non cambiano la pipeline JSON. Run Node e Run From
+mantengono il contesto, mentre Run Pipeline e Run Until ne creano uno nuovo,
+come prima. Non inserire né restituire credenziali nel context se non vuoi
+che compaiano nell’inspector.
 
 ## Canvas
 
@@ -194,3 +260,135 @@ Controlla la paginazione vera, l'output finale, uno screenshot e la validazione 
 - I WebElement possono diventare stale dopo navigazione/rerender; riacquisirli o memorizzare identificatori stabili.
 - Il grafo visivo consente nested Procedure e cicli; il runtime estende il motore originale con il flusso di controllo, riusando Action e Operation per le azioni browser. Non è ancora un compilatore che esporta sorgenti Python stand-alone.
 - La vista e il picker live devono essere collaudati con un Chrome reale sul computer dell'utente.
+
+
+## Python Modules e IDE
+
+Dopo aver aggiornato una precedente versione di Studio, esegui nella directory
+`scraper-studio` (con la virtualenv attiva):
+
+```bash
+python -m pip install -r requirements.txt
+npm install
+npm run build
+python -m studio
+```
+
+Il bundle JavaScript viene servito da Studio in locale. Serve Node.js soltanto
+per il build; una volta installate le dipendenze, editor e analisi funzionano
+offline. Se il bundle non è presente, resta disponibile l'editor nativo di base.
+
+### Moduli associati al progetto
+
+Apri **Modules** nella barra superiore:
+
+- **File .py**: scegli più file; sono salvati come sorgenti nel progetto JSON.
+- **Cartella**: seleziona la directory contenitore (es. `modules/`).
+  Studio importa ricorsivamente i .py e conserva i percorsi relativi.
+  Se la cartella selezionata ha un `__init__.py` alla radice, conserva anche
+  il nome del package.
+- **Collega cartella locale**: inserisci il percorso assoluto della directory
+  che aggiungeresti normalmente a `sys.path`. I file restano sul disco e
+  vengono letti dalla posizione originale. I percorsi collegati salvati nel JSON
+  devono esistere anche sulla macchina destinazione; non sono file incorporati.
+- Seleziona un file nella lista per editarlo, oppure importa di nuovo lo stesso
+  percorso per sostituirlo. Usa × per rimuovere un file o scollegare una directory.
+
+Esempio (selezionando la directory contenitore `modules/`):
+
+```text
+modules/
+  utils.py
+  parsers/
+    __init__.py
+    instagram.py
+```
+
+In qualunque nodo Python, hook, condizione o iterabile:
+
+```python
+from utils import clean_text
+from parsers.instagram import extract_links
+
+def pre_output(result):
+    return [clean_text(item) for item in extract_links(result)]
+```
+
+I moduli sono condivisi tra i nodi durante lo stesso comando di esecuzione,
+anche durante loop, Procedure e Wait for Enter. Ad ogni Run/Run Node/Run From
+vengono importati di nuovo; non usare i globali dei moduli come sostituto di
+`ctx.variables` per dati che devono sopravvivere a comandi di debug distinti.
+Le librerie di terze parti vanno installate nella stessa virtualenv.
+Il runtime non sovrascrive i moduli standard o già caricati con lo stesso nome.
+
+Il JSON conserva `pythonModules: {"files": [...], "roots": [...]}`. Le pipeline
+precedenti continuano ad aprirsi senza moduli. Import as macro unisce i moduli:
+file uguali sono deduplicati, file con lo stesso percorso e contenuto diverso
+generano un conflitto da risolvere esplicitamente. I file incorporati sono
+limitati a 400 file / 1.5 MB di sorgente UTF-8; per progetti grandi e risorse
+non Python usa una directory collegata.
+
+### Editor
+
+CodeMirror 6 offre un parser Python (incluse interpolazioni delle f-string),
+undo/redo, ricerca (Ctrl/Cmd+F), gestione delle parentesi, indentazione a quattro
+spazi, numerazione delle righe, completamento automatico (Ctrl+Space) e tooltip.
+La diagnostica è statica: il compilatore Python individua gli errori sintattici,
+Ruff le variabili non definite, import/variabili inutilizzati e ridefinizioni.
+Jedi suggerisce le funzioni dei moduli incorporati e collegati; il codice dinamico
+o gli oggetti Selenium non sempre possono essere inferiti senza annotazioni.
+L'editor non esegue sorgenti durante l'analisi e non blocca Selenium.
+Le nuove dipendenze si installano nella virtualenv; senza Ruff restano gli
+errori sintattici, ma non i warning. Esegui solamente codice e moduli fidati.
+
+
+### Install package (editable)
+
+Per un progetto installabile (directory con `pyproject.toml` o `setup.py`), usa
+**Modules → Install package** e inserisci la sua directory assoluta. Dopo la
+conferma Studio esegue l'equivalente di:
+
+```bash
+python -m pip install -e /percorso/data-collector
+```
+
+L'installazione avviene nella stessa virtualenv in cui gira Studio, non in una
+virtualenv separata. Il package e le sue dipendenze devono essere compatibili con
+Studio. Controlla l'output pip nel pannello Modules. Al termine (anche in caso di
+installazione parzialmente fallita) riavvia Studio da terminale, poi ricarica
+l'interfaccia. Studio impedisce nuove esecuzioni finché il backend non è stato
+riavviato. L'installazione è sempre un'azione esplicita: aprire o importare un
+progetto non esegue pip. Se un riferimento non è installato, Studio chiede di
+installarlo prima di eseguire.
+
+I riferimenti alle directory e gli stati dei package sono separati: il JSON salva
+solo le directory, mentre lo stato e la versione vengono rilevati localmente
+dai metadati di installazione editable. Rimuovere il riferimento non disinstalla
+il package (la virtualenv è condivisa). Jedi include i layout comuni flat e
+`src/` per il completamento. Le modifiche al sorgente editable non richiedono
+reinstallazione; per dipendenze o moduli già caricati prima del comando, può
+essere necessario un riavvio.
+
+### File .env
+
+Il pulsante **.env** è disponibile per ogni file incorporato, gruppo di file
+importati, cartella collegata e package installabile. Inserisci il percorso
+assoluto del file, oppure lascia vuoto per rimuovere l'associazione. Studio
+conserva solo il percorso locale e lo valida; il contenuto non viene copiato
+nel JSON, nel payload dell'editor o nell'output di installazione da Studio.
+
+Prima di ogni esecuzione fidata Studio legge i file .env associati, deduplicando
+i percorsi identici. Le variabili sono accessibili a tutti i nodi e moduli tramite
+`os.getenv` e `os.environ`, comprese quelle lette durante l'import. Un singolo
+interprete non può avere variabili di processo diverse per ogni modulo: se due
+file assegnano valori differenti alla stessa chiave, Studio rifiuta l'esecuzione
+con un errore che indica la chiave, non i valori. I valori associati prevalgono
+temporaneamente sull'ambiente ereditato; dopo il comando, anche in caso di
+errore o Stop, Studio ripristina le variabili che ha caricato. Non sono caricati
+durante pip o analisi statica. Naturalmente codice Python fidato e processi
+avviati dai nodi possono leggere queste variabili: non stampare o restituire
+credenziali negli output della pipeline.
+
+I file .env e i percorsi dei package restano riferimenti alla macchina locale.
+L'import di macro-nodi unisce i riferimenti e rifiuta associazioni .env divergenti
+per lo stesso asset. La rimozione dell'asset rimuove anche l'associazione.

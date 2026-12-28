@@ -178,6 +178,9 @@ class Context:
     names: dict = field(default_factory=dict)
     node_loops: dict = field(default_factory=dict)
     debug_loops: list[Loop] = field(default_factory=list)
+    # Last successful execution, with real Python objects (not UI previews).
+    node_inputs: dict = field(default_factory=dict)
+    node_raw: dict = field(default_factory=dict)
 
     @property
     def driver(self):
@@ -316,6 +319,8 @@ class Runtime:
     def _record(self, n, inputs, raw, value, branch, raw_snapshot=None):
         ctx = self.context
         ctx.outputs[n["id"]] = value
+        ctx.node_inputs[n["id"]] = inputs
+        ctx.node_raw[n["id"]] = raw
         ctx.names[n.get("name", n["id"])] = n["id"]
         ctx.node_loops[n["id"]] = list(ctx.loops)
         record = {"node": n["id"], "name": n.get("name", n["id"]), "branch": branch,

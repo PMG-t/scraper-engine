@@ -14,6 +14,7 @@ function setTheme(value){
  b.setAttribute('aria-label',b.title);
  b.setAttribute('aria-pressed',String(theme==='light'));
  try{localStorage.setItem(THEME_KEY,theme);}catch{}
+ window.StudioPythonEditor?.themeAll?.(theme);
 }
 try{theme=localStorage.getItem(THEME_KEY)||'dark';}catch{}
 setTheme(theme);
@@ -50,10 +51,10 @@ function makeNode(id,type,name,x,y,extra={}){
  if(type==='scroll')input.push({name:'times',type:'int',source:'manual',value:'1'});
  return {id,type,name,x,y,xpath:"//h2[@class='product-title']",multiple:true,safe:true,attribute:'text',url:'/fixtures/catalog.html',input,output:[{name:'result',type:types[type].output,source:'operation',value:''}],preInput:'def pre_input(inputs):\n    return inputs',preOutput:'def pre_output(result):\n    return result',python:'def run(inputs):\n    return inputs',conditionMode:'xpath',conditionCode:'def condition(ctx, inputs):\n    return bool(ctx.driver.find_elements("xpath", inputs["xpath"]))',sourceMode:type==='iterated'?'range':'input',iterableCode:'def iterable(ctx, inputs):\n    return inputs["items"]',loopVariable:'item',maxIterations:100,times:3,loopTarget:'',collectFrom:'',...extra};
 }
-let nodes=[],links=[],entryId=null,scopeStack=[],projectInputs={},xpathConfig={},loading=false,rootName='catalog_scraper';
+let nodes=[],links=[],entryId=null,scopeStack=[],projectInputs={},xpathConfig={},pythonModules={files:[],roots:[],packages:[],env:[]},loading=false,rootName='catalog_scraper';
 const edge=(from,to,fromPort='out',kind='control')=>({from,to,fromPort,kind});
 function loadPreset(name){
- preset=name;$('flowPreset').value=name;counter=6;scopeStack=[];groups=[];resetGroupingSelection();entryId='node_01';rootName='catalog_scraper';projectInputs={};trustAccepted=false;executionHistory={};resultByNode={};rawByNode={};logEntries=[];
+ preset=name;$('flowPreset').value=name;counter=6;scopeStack=[];groups=[];resetGroupingSelection();entryId='node_01';rootName='catalog_scraper';projectInputs={};pythonModules={files:[],roots:[],packages:[],env:[]};lastImportedFiles=[];updateModuleCount();trustAccepted=false;executionHistory={};resultByNode={};rawByNode={};logEntries=[];
  const open=makeNode('node_01','open','open_catalog',20,10),read=makeNode('node_02','read','read_products',20,145),next=makeNode('node_04','click','next_page',276,145,{xpath:"//button[@aria-label='Next page']",multiple:false,safe:false}),end=makeNode('node_05','end','end',276,290,{collectFrom:'node_02'});
  if(name==='pagination'){
   nodes=[open,read,makeNode('node_03','if','has_next_page',20,290,{conditionMode:'xpath_enabled',xpath:"//button[@aria-label='Next page']",conditionCode:'def condition(ctx, inputs):\n    return any(e.is_enabled() for e in\n               ctx.driver.find_elements("xpath", inputs["xpath"]))'}),next,end];
@@ -82,7 +83,7 @@ async function api(path,body){
 function persistLater(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{if(loading)return;try{localStorage.setItem('scraperStudio.project.v1',JSON.stringify(exportProject()));}catch{}},350);}
 function graphHere(){return {name:scopeStack.length?scopeStack.at(-1).owner.name:rootName,entry:getEntry()?.id||null,nodes,links,groups};}
 function syncScope(){if(scopeStack.length)scopeStack.at(-1).owner.subgraph=graphHere();}
-function exportProject(){syncScope();let g=scopeStack.length?{name:rootName,nodes:scopeStack[0].nodes,links:scopeStack[0].links,groups:scopeStack[0].groups,entry:scopeStack[0].entryId||findEntry(scopeStack[0].nodes,scopeStack[0].links)?.id||null}:graphHere();return {format:'scraper-studio',version:1,...g,inputs:projectInputs,xpaths:xpathConfig};}
+function exportProject(){syncScope();let g=scopeStack.length?{name:rootName,nodes:scopeStack[0].nodes,links:scopeStack[0].links,groups:scopeStack[0].groups,entry:scopeStack[0].entryId||findEntry(scopeStack[0].nodes,scopeStack[0].links)?.id||null}:graphHere();return {format:'scraper-studio',version:1,...g,inputs:projectInputs,xpaths:xpathConfig,pythonModules};}
 function openProcedure(n){
  if(!n.subgraph)n.subgraph={name:n.name,nodes:[],links:[],entry:null};
  syncScope();scopeStack.push({owner:n,nodes,links,groups,entryId,chosen});nodes=n.subgraph.nodes;links=n.subgraph.links;groups=n.subgraph.groups||[];resetGroupingSelection();entryId=n.subgraph.entry;chosen=nodes[0]?.id;tab='config';renderScope();
@@ -106,7 +107,8 @@ function validateGraphShape(graph,depth=0,allIds=new Set()){
  }
 function hydrate(g){
  validateGraphShape(g);
- loading=true;$('flowPreset').value='';scopeStack=[];nodes=g.nodes;links=g.links;groups=g.groups||[];resetGroupingSelection();entryId=g.entry||null;rootName=g.name||'pipeline';projectInputs=g.inputs||{};xpathConfig=g.xpaths||{};counter=Math.max(0,...allNodes(g).map(n=>Number(String(n.id).replace(/^node_/,''))||0))+1;chosen=nodes[0]?.id;tab='config';resultTab='table';trustAccepted=false;renderScope();loading=false;persistLater();
+ const modules=normalizeModules(g.pythonModules);
+ loading=true;$('flowPreset').value='';scopeStack=[];nodes=g.nodes;links=g.links;groups=g.groups||[];resetGroupingSelection();entryId=g.entry||null;rootName=g.name||'pipeline';projectInputs=g.inputs||{};xpathConfig=g.xpaths||{};pythonModules=modules;lastImportedFiles=[];updateModuleCount();counter=Math.max(0,...allNodes(g).map(n=>Number(String(n.id).replace(/^node_/,''))||0))+1;chosen=nodes[0]?.id;tab='config';resultTab='table';trustAccepted=false;renderScope();loading=false;persistLater();
 }
 
 const opIcon=t=>'<span class="operation-icon '+types[t].color+'">'+icon(types[t].icon)+'</span>';
@@ -451,6 +453,7 @@ function schemaMarkup(n,key){
  '<button class="btn small" style="margin-top:10px;width:100%" data-add-schema="'+key+'">+ Aggiungi campo</button>';
 }
 function renderInspector(){
+ destroyEditors($('inspectorBody'));
  const g=groupById(chosenGroup);$('inspectorTabs').hidden=!!g;if(g){renderMacroInspector(g);return;}const n=selected();document.querySelectorAll('#inspectorTabs [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  $('deleteNode').disabled=!n;$('runNode').disabled=$('runUntil').disabled=$('runFrom').disabled=foregroundBusy()||!n;
  if(!n){$('nodeId').textContent='—';$('inspectorTitle').innerHTML='Nessun nodo selezionato';$('inspectorBody').innerHTML='<div class="callout">Aggiungi o seleziona un nodo.</div>';return}
@@ -637,8 +640,11 @@ function renderLogs(){$('logs').innerHTML=logEntries.map(x=>'<div class="log"><s
 function log(text,level='info'){logEntries.push({text,level,time:new Date().toLocaleTimeString('it-IT',{hour12:false})});renderLogs()}
 function resolvedInput(n){return apiState.inputs?.[n.id]||Object.fromEntries((n.input||[]).map(f=>[f.name,f.source==='manual'?f.value:{"binding":f.source}]));}
 function renderResult(){
- const n=selected();$('outputName').textContent=n?.name||'Output';const result=n?resultByNode[n.id]:undefined;
- document.querySelectorAll('[data-result]').forEach(b=>b.classList.toggle('active',b.dataset.result===resultTab));
+ const n=selected(),isContext=resultTab==='context';$('outputName').textContent=isContext?'Runtime':(n?.name||'Output');const result=n?resultByNode[n.id]:undefined;
+ document.querySelectorAll('[data-result]').forEach(b=>{const active=b.dataset.result===resultTab;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));});
+ $('resultBody').hidden=isContext;$('panelContext').hidden=window.StudioNotebook?.ownsContext()? !window.StudioNotebook.contextVisible():!isContext;$('resultStatus').hidden=isContext;
+ window.StudioContext?.layoutChanged();
+ if(isContext)return;
  if(n&&resultTab==='history'){
   const history=executionHistory[n.id]||[];$('resultStatus').textContent=history.length+' execution(s)';
   $('resultBody').innerHTML=history.length?'<div class="history-list">'+history.map((h,i)=>'<div class="history-item"><div><strong>Run '+(i+1)+'</strong><br><span class="tiny muted">'+esc(h.url||'')+(h.branch?' · '+esc(h.branch):'')+'</span></div><code>'+esc(JSON.stringify(h.result))+'</code></div>').join('')+'</div>':'<div class="alternate-panel">Esegui la pipeline per vedere la cronologia.</div>';return;
@@ -659,6 +665,7 @@ document.querySelectorAll('[data-result]').forEach(b=>b.onclick=()=>{resultTab=b
 function findEntry(ns,ls){return ns.find(n=>n.type==='open'&&!ls.some(l=>l.kind==='control'&&l.to===n.id))||ns.find(n=>!ls.some(l=>l.kind==='control'&&l.to===n.id))||ns[0];}
 function getEntry(){return nodes.find(n=>n.id===entryId)||findEntry(nodes,links);}
 async function execute(mode){
+ if(apiState.packageRestartRequired){toast('Riavvia Scraper Studio dopo l’installazione del package.');return;}
  if(pending){toast('Un comando manuale è già in corso.');return;}
  if(!nodes.length){toast('Aggiungi almeno un nodo.');return;}
  if(mode==='from'&&!selected()){toast('Seleziona un nodo atomico.');return;}
@@ -666,7 +673,7 @@ async function execute(mode){
   if(!confirm('La pipeline esegue Python locale con accesso completo al computer. Esegui solo codice che hai scritto o verificato. Confermi?'))return;
   trustAccepted=true;
  }
- syncScope();persistLater();const payload=JSON.parse(JSON.stringify({graph:graphHere(),mode,nodeId:chosen,inputs:projectInputs,trusted:true}));
+ syncScope();persistLater();const payload=JSON.parse(JSON.stringify({graph:graphHere(),mode,nodeId:chosen,inputs:projectInputs,pythonModules,trusted:true}));
  if(!await beginManual())return;
  try{await manualApi('run',payload);await refreshState();toast('Esecuzione avviata.');}
  catch(e){toast(e.message);}
@@ -681,8 +688,11 @@ async function refreshState(){
  if(oldStatus!==JSON.stringify(next.statuses||{})){const d=drag;if(!d)renderNodes();}
  $('runAll').disabled=foregroundBusy(next)&&!next.paused;$('runAll').innerHTML=icon('play')+(next.paused?'Resume':'Run pipeline');$('runAll').title=next.paused?'Riprendi la pipeline sospesa':'Esegui pipeline';updateGroupTools();$('runNode').disabled=foregroundBusy(next)||!selected();$('runUntil').disabled=foregroundBusy(next)||!selected();$('runFrom').disabled=foregroundBusy(next)||!selected();
  $('stopRun').hidden=!(next.busy&&next.job==='run');
- $('runtimeState').textContent=next.paused?'Paused · Wait for Enter':backgroundBusy(next)?'Browser · Sync':next.busy?'Running · '+next.job:'Runtime locale';$('footerState').textContent=next.paused?'In pausa · premi Resume':backgroundBusy(next)?'Aggiornamento browser':next.busy?'In esecuzione':next.error?'Errore · '+next.error:'Runtime locale';
+ $('runtimeState').textContent=next.paused?'Paused · Wait for Enter':backgroundBusy(next)?'Browser · Sync':next.busy?'Running · '+next.job:next.packageRestartRequired?'Riavvio richiesto':'Runtime locale';$('footerState').textContent=next.paused?'In pausa · premi Resume':backgroundBusy(next)?'Aggiornamento browser':next.busy?'In esecuzione':next.packageRestartRequired?'Riavvia Studio dopo installazione package':next.error?'Errore · '+next.error:'Runtime locale';
  updatePicking(next.picker?.active);renderBrowser();renderLogs();renderResult();highlight();
+ window.StudioContext?.stateChanged(next);
+ if(next.notebookBusy)$('runAll').disabled=true;
+ window.StudioNotebook?.stateChanged(next);
  if(foregroundBusy(before)&& !foregroundBusy(next) && next.error)toast(next.error);
 }
 $('stopRun').onclick=async()=>{try{await api('stop',{});toast('Stop richiesto (al prossimo step).')}catch(e){toast(e.message)}};
@@ -748,6 +758,7 @@ function applyWorkspaceLayout(persist=false){
  const now={w:previous.clientWidth,h:previous.clientHeight};
  if(now.w&&now.h){if(prior&&prior.w&&prior.h){pan.x+=(now.w-prior.w)/2;pan.y+=(now.h-prior.h)/2;applyTransform();}lastCanvasSize=now;if(!canvasWasVisible)drawLinks();}
  canvasWasVisible=!!(now.w&&now.h);
+ window.StudioContext?.layoutChanged();
  if(persist)saveLayout();
 }
 function togglePanel(k){
@@ -803,6 +814,8 @@ function initializeWorkspace(){
  $('toggleDock').onclick=$('toggleDockGlobal').onclick=toggleDock;
  bindSplitter('splitLibrary','library','canvas');bindSplitter('splitCanvas','canvas','browser');bindSplitter('splitBrowser','browser','inspector');bindSplitter('splitDockColumns','logs','output');bindSplitter('splitDock',null,null);
  applyWorkspaceLayout();
+ window.StudioContext?.init({request:api,notify:toast,refreshState,getState:()=>apiState,
+  visible:()=>window.StudioNotebook?.ownsContext()?window.StudioNotebook.contextVisible():resultTab==='context'&&!focusedPanel&&!layout.collapsed.output&&!layout.dockCollapsed});
 }
 
 /* Python syntax highlighting and indentation. Pure rendering; source remains the
@@ -818,8 +831,8 @@ function pythonHighlight(code){
  }
  return out+esc(code.slice(pos));
 }
-function pythonEditorMarkup(prop,n,expanded=false){
- const filename=prop.replace(/[A-Z]/g,m=>'_'+m.toLowerCase())+'.py';
+function pythonEditorMarkup(prop,n,expanded=false,modulePath=null){
+ const filename=modulePath||prop.replace(/[A-Z]/g,m=>'_'+m.toLowerCase())+'.py';
  return '<div class="py-editor" data-py-wrap="'+esc(prop)+'"><div class="codehead"><span class="mono">'+esc(filename)+'</span><span class="py-lang">Python</span>'+(expanded?'':'<button type="button" class="py-expand" data-expand-code="'+esc(prop)+'" title="Apri editor grande" aria-label="Apri editor grande">'+icon('expand')+'</button>')+'</div><div class="py-area"><div class="py-gutter" aria-hidden="true"><pre></pre></div><div class="py-layer"><pre class="py-highlight" aria-hidden="true"></pre><textarea class="py-source" aria-label="'+esc(filename)+'" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" data-code="'+esc(prop)+'">'+esc(n[prop]||'')+'</textarea></div></div></div>';
 }
 function codeBox(label,prop,n,hint){return '<div class="field-label">'+label+'</div>'+pythonEditorMarkup(prop,n)+'<p class="tiny muted" style="margin:-6px 0 15px;line-height:1.55">'+hint+'</p>'}
@@ -840,11 +853,34 @@ function editorEdit(text,start,end,key,shift=false){
  const changed=lines.map((l,i)=>{const count=shift?(l.startsWith('\t')?1:Math.min(4,(l.match(/^ */)||[''])[0].length)):4;const diff=shift?-count:count;if(i===0)firstDiff=diff;totalDiff+=diff;return shift?l.slice(count):'    '+l}).join('\n');
  const newStart=Math.max(from,start+firstDiff);return {from,to,insert:changed,start:newStart,end:Math.max(newStart,end+totalDiff)};
 }
-const editorBindings=new WeakMap();
-function mountPythonEditors(n,container){
+const editorBindings=new WeakMap(),modernEditors=new Map();
+function destroyEditors(container){
+ for(const [host,binding] of modernEditors)if(host===container||container.contains?.(host)){binding.editor.destroy();modernEditors.delete(host);}
+}
+function syncOtherEditors(n,prop,value,except){
+ for(const [host,binding] of modernEditors)if(host!==except&&binding.node===n&&binding.prop===prop)binding.editor.setValue(value);
+ document.querySelectorAll('textarea[data-code]').forEach(other=>{if(other.dataset.code===prop&&editorBindings.get(other)?.node===n){other.value=value;editorBindings.get(other).paint();}});
+}
+function mountPythonEditors(n,container,modulePath=null){
  container.querySelectorAll('[data-py-wrap]').forEach(wrapper=>{
   const ta=wrapper.querySelector('textarea'),mirror=wrapper.querySelector('.py-highlight'),gutter=wrapper.querySelector('.py-gutter pre'),prop=ta.dataset.code;
   ta.value=n[prop]||'';
+  if(window.StudioPythonEditor?.create){
+   const area=wrapper.querySelector('.py-area'),header=wrapper.querySelector('.codehead'),status=document.createElement('span');
+   status.className='ide-status';status.textContent='Python';header.append(status);
+   area.classList.add('modern-area');area.replaceChildren();
+   const host=document.createElement('div');host.className='ide-host';area.append(host);
+   const editor=window.StudioPythonEditor.create(host,{
+    value:n[prop]||'',theme,
+    onChange(value){n[prop]=value;trustAccepted=false;persistLater();syncOtherEditors(n,prop,value,host);},
+    report(message){status.textContent=message;status.title=message;},
+    request(action,code,cursor){return api('python/analyze',{action,code,...cursor,modules:pythonModules,modulePath});}
+   });
+   modernEditors.set(host,{editor,node:n,prop});
+   const expand=wrapper.querySelector('[data-expand-code]');if(expand)expand.onclick=()=>{const {start,end}=editor.selection();openPythonDialog(n,prop,start,end);};
+   return;
+  }
+  wrapper.querySelector('.py-lang').textContent='Python · base editor';wrapper.querySelector('.py-lang').title='Esegui npm install && npm run build in scraper-studio per abilitare CodeMirror';
   const paint=()=>{mirror.innerHTML=pythonHighlight(ta.value)+'\n';gutter.textContent=Array.from({length:ta.value.split('\n').length},(_,i)=>i+1).join('\n');mirror.style.transform='translate('+(-ta.scrollLeft)+'px,'+(-ta.scrollTop)+'px)';gutter.style.transform='translateY('+(-ta.scrollTop)+'px)';};
   const syncScroll=()=>{mirror.style.transform='translate('+(-ta.scrollLeft)+'px,'+(-ta.scrollTop)+'px)';gutter.style.transform='translateY('+(-ta.scrollTop)+'px)';};
   const syncValue=()=>{n[prop]=ta.value;trustAccepted=false;persistLater();paint();
@@ -856,12 +892,173 @@ function mountPythonEditors(n,container){
  });
 }
 function openPythonDialog(n,prop,start=0,end=start){
+ destroyEditors($('pythonDialogEditor'));
  const dlg=$('pythonDialog'),label=prop==='preInput'?'Pre-input':prop==='preOutput'?'Pre-output':prop==='conditionCode'?'Condition':prop==='iterableCode'?'Iterable':'Python operation';
  $('pythonDialogTitle').textContent=label;$('pythonDialogSubtitle').textContent=n.name+' · '+n.id;$('pythonDialogEditor').innerHTML=pythonEditorMarkup(prop,n,true);
- mountPythonEditors(n,$('pythonDialogEditor'));dlg.showModal();const ta=$('pythonDialogEditor').querySelector('textarea');ta.focus();ta.setSelectionRange(start,end);
+ mountPythonEditors(n,$('pythonDialogEditor'));dlg.showModal();const host=$('pythonDialogEditor').querySelector('.ide-host');const binding=modernEditors.get(host);if(binding){binding.editor.refresh();binding.editor.select(start,end);}else{const ta=$('pythonDialogEditor').querySelector('textarea');ta.focus();ta.setSelectionRange(start,end);}
 }
 $('closePythonDialog').onclick=()=>$('pythonDialog').close();
-$('pythonDialog').addEventListener('close',()=>{$('pythonDialogEditor').replaceChildren();});
+$('pythonDialog').addEventListener('close',()=>{destroyEditors($('pythonDialogEditor'));$('pythonDialogEditor').replaceChildren();});
+
+/* Python import roots are project assets, not canvas nodes. */
+function normalizeModules(spec){
+ if(spec==null)return {files:[],roots:[],packages:[],env:[]};
+ if(typeof spec!=='object'||Array.isArray(spec)||!Array.isArray(spec.files)||!Array.isArray(spec.roots)||spec.files.length>400||spec.roots.length>12)throw Error('Configurazione dei moduli Python non valida.');
+ const names=new Set();let size=0;
+ const files=spec.files.map(f=>{
+  if(!f||typeof f.path!=='string'||typeof f.source!=='string'||! /^(?:[A-Za-z_][A-Za-z0-9_]*\/)*[A-Za-z_][A-Za-z0-9_]*\.py$/.test(f.path)||f.path.length>400)throw Error('Percorso modulo Python non valido: '+(f?.path||''));
+  const name=f.path.toLowerCase();if(names.has(name))throw Error('Modulo duplicato: '+f.path);names.add(name);
+  size+=new Blob([f.source]).size;if(size>1500000)throw Error('Moduli incorporati oltre 1.5 MB: collega una cartella locale.');
+  return {path:f.path,source:f.source};
+ });
+ if(spec.roots.some(p=>typeof p!=='string'||!p.trim()||p.length>4096))throw Error('Cartella Python non valida.');
+ const roots=[...new Set(spec.roots)],packages=spec.packages??[],associations=spec.env??[];
+ if(!Array.isArray(packages)||packages.length>30||packages.some(p=>typeof p!=='string'||!p.trim()||p.length>4096)||!Array.isArray(associations)||associations.length>442)throw Error('Configurazione package / .env non valida.');
+ const targets=new Set(),env=associations.map(e=>{
+  if(!e||!['file','root','package'].includes(e.kind)||typeof e.target!=='string'||typeof e.path!=='string'||!e.path.trim()||e.path.length>4096)throw Error('Associazione .env non valida.');
+  if(!(e.kind==='file'?files.some(f=>f.path===e.target):e.kind==='root'?roots.includes(e.target):packages.includes(e.target)))throw Error('Destinazione .env non presente nel progetto.');
+  const key=e.kind+'|'+e.target;if(targets.has(key))throw Error('Associazione .env duplicata.');targets.add(key);
+  return {kind:e.kind,target:e.target,path:e.path};
+ });
+ return {files,roots,packages:[...new Set(packages)],env};
+}
+function mergeModules(current,incoming,replace=false){
+ current=normalizeModules(current);incoming=normalizeModules(incoming);
+ const files=new Map(current.files.map(f=>[f.path.toLowerCase(),f]));
+ for(const file of incoming.files){
+  const key=file.path.toLowerCase(),old=files.get(key);
+  if(old&&old.source!==file.source&&!replace)throw Error('Conflitto modulo Python: '+file.path+'. Rinomina il package o rimuovi il file in conflitto.');
+  files.set(key,old&&old.source===file.source?old:file);
+ }
+ const env=new Map(current.env.map(e=>[e.kind+'|'+e.target,e]));
+ for(const e of incoming.env){
+  const key=e.kind+'|'+e.target,old=env.get(key);
+  if(old&&old.path!==e.path)throw Error('Conflitto .env per '+e.target+'. Modifica l’associazione prima di importare.');
+  env.set(key,e);
+ }
+ return normalizeModules({files:[...files.values()],roots:[...new Set([...current.roots,...incoming.roots])],packages:[...new Set([...current.packages,...incoming.packages])],env:[...env.values()]});
+}
+let activeModule=null,packageStatuses={},lastImportedFiles=[];
+function updateModuleCount(){$('moduleCount').textContent=String(pythonModules.files.length+pythonModules.roots.length+(pythonModules.packages||[]).length);}
+function modulesChanged(){trustAccepted=false;updateModuleCount();persistLater();}
+function envFor(kind,target){return pythonModules.env.find(e=>e.kind===kind&&e.target===target)?.path||'';}
+function envButton(kind,target){
+ const path=envFor(kind,target);
+ return '<button class="module-env '+(path?'has-env':'')+'" data-env-kind="'+kind+'" data-env-target="'+esc(target)+'" title="'+esc(path||'Associa file .env')+'">.env'+(path?' ✓':'')+'</button>';
+}
+function removeModule(kind,target){
+ const key=kind==='file'?'files':kind==='root'?'roots':'packages';
+ pythonModules[key]=pythonModules[key].filter(f=>(kind==='file'?f.path:f)!==target);
+ pythonModules.env=pythonModules.env.filter(e=>e.kind!==kind||e.target!==target);
+ modulesChanged();renderModules();
+}
+async function setModuleEnv(kind,targets){
+ if(!targets.length)return;
+ const existing=targets.map(t=>envFor(kind,t));
+ const current=existing.every(p=>p===existing[0])?existing[0]:'';
+ const path=prompt('Percorso assoluto del file .env (campo vuoto per scollegare). Vale per l’intera esecuzione della pipeline.',current);
+ if(path===null)return;
+ try{
+  const env=pythonModules.env.filter(e=>!(e.kind===kind&&targets.includes(e.target)));
+  if(path.trim())targets.forEach(target=>env.push({kind,target,path:path.trim()}));
+  const spec=normalizeModules({...pythonModules,env});
+  // Removing a missing path is always permitted; adding one is verified locally.
+  pythonModules=path.trim()?await api('python/modules/validate',spec):spec;
+  modulesChanged();renderModules();
+ }catch(e){toast(e.message);}
+}
+function packageStatusText(path){
+ const status=packageStatuses[path];
+ return !status?'Da verificare':status.installed?(status.name||'Installato')+(status.version?' · '+status.version:''):'Non installato';
+}
+function updatePackageRows(){
+ $('modulesList').querySelectorAll('[data-package-status]').forEach(el=>{el.textContent=packageStatusText(el.dataset.packageStatus);});
+ $('modulesList').querySelectorAll('[data-install-package]').forEach(b=>{b.textContent=packageStatuses[b.dataset.installPackage]?.installed?'Reinstalla':'Installa';});
+ $('packageRestartNote').hidden=!apiState.packageRestartRequired;
+}
+async function refreshPackageStatuses(){
+ const paths=[...pythonModules.packages];
+ try{const data=await api('python/packages/status',{paths});packageStatuses=data.packages||{};if(data.restartRequired)apiState.packageRestartRequired=true;updatePackageRows();}
+ catch{updatePackageRows();}
+}
+function renderModules(){
+ const area=$('moduleEditor'),list=$('modulesList');
+ destroyEditors(area);
+ if(!pythonModules.files.some(f=>f.path===activeModule))activeModule=pythonModules.files[0]?.path||null;
+ const sorted=pythonModules.files.slice().sort((a,b)=>a.path.localeCompare(b.path));
+ const dirs=[...new Set(sorted.map(f=>f.path.includes('/')?f.path.slice(0,f.path.lastIndexOf('/')):''))];
+ list.innerHTML='<div class="module-section"><div class="sub-heading">File incorporati</div>'+(sorted.length?'<button class="btn small" id="envAllFiles">.env tutti</button>':'')+'</div>'+
+ (lastImportedFiles.some(p=>sorted.some(f=>f.path===p))?'<button class="btn small" id="envLastImport">.env ultimo import</button>':'')+
+ dirs.map(dir=>'<div class="module-folder-label"><span title="'+esc(dir)+'">'+esc(dir||'File alla radice')+'</span><button class="module-env" data-env-folder="'+esc(dir)+'" title="Associa .env a tutti i file in questa cartella">.env</button></div>'+
+ sorted.filter(f=>(f.path.includes('/')?f.path.slice(0,f.path.lastIndexOf('/')):'')===dir).map(f=>'<div class="module-row '+(activeModule===f.path?'active':'')+'"><button data-module-file="'+esc(f.path)+'" title="'+esc(f.path)+'">'+icon('code')+' <span>'+esc(f.path.split('/').at(-1))+'</span></button>'+envButton('file',f.path)+'<button data-remove-file="'+esc(f.path)+'" title="Rimuovi modulo">×</button></div>').join('')).join('')+
+ (sorted.length?'':'<p class="tiny muted">Nessun file.</p>')+
+ '<div class="sub-heading">Cartelle collegate</div>'+pythonModules.roots.map(r=>'<div class="module-row linked"><span title="'+esc(r)+'">'+esc(r)+'</span>'+envButton('root',r)+'<button data-remove-root="'+esc(r)+'" title="Scollega cartella">×</button></div>').join('')+(pythonModules.roots.length?'':'<p class="tiny muted">Nessuna cartella.</p>')+
+ '<div class="sub-heading">Package installabili</div>'+pythonModules.packages.map(p=>'<div class="installed-package"><div class="module-row linked"><span title="'+esc(p)+'">'+esc(p)+'</span>'+envButton('package',p)+'<button data-remove-package="'+esc(p)+'" title="Rimuovi riferimento (non disinstalla)">×</button></div><div class="package-details"><span class="tiny muted" data-package-status="'+esc(p)+'">'+esc(packageStatusText(p))+'</span><button class="btn small" data-install-package="'+esc(p)+'">'+(packageStatuses[p]?.installed?'Reinstalla':'Installa')+'</button></div></div>').join('')+(pythonModules.packages.length?'':'<p class="tiny muted">Nessun package.</p>');
+ $('modulesSummary').textContent=pythonModules.files.length+' file · '+pythonModules.roots.length+' cartelle · '+pythonModules.packages.length+' package';
+ list.querySelectorAll('[data-module-file]').forEach(b=>b.onclick=()=>{activeModule=b.dataset.moduleFile;renderModules();});
+ list.querySelectorAll('[data-remove-file]').forEach(b=>b.onclick=()=>{if(confirm('Rimuovere '+b.dataset.removeFile+' dal progetto?'))removeModule('file',b.dataset.removeFile);});
+ list.querySelectorAll('[data-remove-root]').forEach(b=>b.onclick=()=>removeModule('root',b.dataset.removeRoot));
+ list.querySelectorAll('[data-remove-package]').forEach(b=>b.onclick=()=>{if(confirm('Rimuovere il riferimento? Il package resta installato nella virtualenv di Studio.'))removeModule('package',b.dataset.removePackage);});
+ list.querySelectorAll('[data-env-kind]').forEach(b=>b.onclick=()=>setModuleEnv(b.dataset.envKind,[b.dataset.envTarget]));
+ list.querySelectorAll('[data-env-folder]').forEach(b=>b.onclick=()=>setModuleEnv('file',sorted.filter(f=>b.dataset.envFolder?f.path.startsWith(b.dataset.envFolder+'/'):!f.path.includes('/')).map(f=>f.path)));
+ list.querySelectorAll('[data-install-package]').forEach(b=>b.onclick=()=>installPackage(b.dataset.installPackage));
+ if(sorted.length)$('envAllFiles').onclick=()=>setModuleEnv('file',sorted.map(f=>f.path));
+ if(lastImportedFiles.some(p=>sorted.some(f=>f.path===p)))$('envLastImport').onclick=()=>setModuleEnv('file',lastImportedFiles.filter(p=>sorted.some(f=>f.path===p)));
+ updatePackageRows();
+ const file=pythonModules.files.find(f=>f.path===activeModule);
+ if(file){area.innerHTML='<div class="module-editor-title">'+esc(file.path)+'</div>'+pythonEditorMarkup('source',file,true,file.path);mountPythonEditors(file,area,file.path);for(const [host,binding] of modernEditors)if(area.contains?.(host))binding.editor.refresh();}
+ else area.innerHTML='<div class="module-empty"><strong>Importa o installa moduli Python</strong><p>Aggiungi file .py, collega una cartella o installa un progetto Python editable. I package sono disponibili nella virtualenv di Studio.</p><pre>from utils import clean_text\nfrom parsers.instagram import get_links</pre><p>Usa .env per associare un file locale di configurazione. Il contenuto non viene copiato nel progetto.</p></div>';
+}
+async function installPackage(path){
+ if(!path?.trim())return;
+ path=path.trim();
+ if(pythonModules.packages.length>=30&&!pythonModules.packages.includes(path)){toast('Massimo 30 package per progetto.');return;}
+ if(!confirm('Installare questo package in modalità editable nella virtualenv di Studio? pip può eseguire il codice di build e modificare le dipendenze condivise. Continua solo se ti fidi del progetto. Al termine riavvia Studio.'))return;
+ if(!await beginManual())return;
+ $('installModulePackage').disabled=true;
+ $('packageInstallNotice').hidden=false;$('packageInstallMessage').textContent='Installazione in corso…';$('packageInstallOutput').textContent='';
+ try{
+  const result=await manualApi('python/packages/install',{path,trusted:true});
+  pythonModules=mergeModules(pythonModules,{files:[],roots:[],packages:[result.path],env:[]});
+  packageStatuses[result.path]=result.status||{installed:true};
+  modulesChanged();
+  // Persist the reference before the user restarts Studio.
+  try{localStorage.setItem('scraperStudio.project.v1',JSON.stringify(exportProject()));}catch{toast('Esporta la pipeline prima di riavviare.');}
+  $('packageInstallMessage').textContent='Package installato. Riavvia Studio per caricare le dipendenze.';
+  $('packageInstallOutput').textContent=result.output||'';
+  await refreshState();renderModules();toast('Installazione completata · riavvia Studio.');
+ }catch(e){
+  $('packageInstallMessage').textContent='Installazione non riuscita.';
+  $('packageInstallOutput').textContent=e.message;
+  await refreshState().catch(()=>{});updatePackageRows();toast('Installazione non riuscita: dettagli nel pannello Modules.');
+ }finally{$('installModulePackage').disabled=false;pending=false;}
+}
+async function addModuleFiles(files,folder){
+ const selectedFiles=[...files].filter(f=>f.name.endsWith('.py')&&!String(f.webkitRelativePath||'').split('/').some(p=>['.venv','venv','__pycache__','.git'].includes(p)));
+ if(!selectedFiles.length){toast('Nessun file Python trovato.');return;}
+ if(selectedFiles.length>400||selectedFiles.reduce((sum,f)=>sum+f.size,0)>1500000){toast('Troppi file o dimensione oltre 1.5 MB: collega la cartella locale.');return;}
+ try{
+  const packageRoot=folder&&selectedFiles.some(f=>f.webkitRelativePath.split('/').length===2&&f.name==='__init__.py');
+  const incoming={files:await Promise.all(selectedFiles.map(async f=>({path:folder?(packageRoot?f.webkitRelativePath:f.webkitRelativePath.split('/').slice(1).join('/')):f.name,source:await f.text()}))),roots:[]};
+  const replace=incoming.files.some(f=>pythonModules.files.some(p=>p.path.toLowerCase()===f.path.toLowerCase()&&p.source!==f.source));
+  if(replace&&!confirm('Sostituire i file Python con lo stesso percorso?'))return;
+  const merged=mergeModules(pythonModules,incoming,replace);
+  pythonModules=await api('python/modules/validate',merged);
+  lastImportedFiles=incoming.files.map(f=>f.path);activeModule=incoming.files[0].path;modulesChanged();renderModules();toast('Moduli Python importati.');
+ }catch(e){toast(e.message);}
+}
+$('openModules').onclick=()=>{$('modulesDialog').showModal();renderModules();refreshPackageStatuses();};
+$('closeModules').onclick=()=>$('modulesDialog').close();
+$('modulesDialog').addEventListener('close',()=>{destroyEditors($('moduleEditor'));$('moduleEditor').replaceChildren();});
+$('addModuleFiles').onclick=()=>$('moduleFiles').click();
+$('addModuleFolder').onclick=()=>$('moduleFolder').click();
+$('installModulePackage').onclick=()=>{const path=prompt('Percorso assoluto del progetto con pyproject.toml o setup.py','');if(path?.trim())installPackage(path);};
+$('moduleFiles').onchange=async e=>{try{await addModuleFiles(e.target.files,false);}finally{e.target.value='';}};
+$('moduleFolder').onchange=async e=>{try{await addModuleFiles(e.target.files,true);}finally{e.target.value='';}};
+$('linkModuleFolder').onclick=async()=>{
+ const root=prompt('Percorso assoluto della cartella che contiene moduli e package Python','');if(!root?.trim())return;
+ try{const spec=mergeModules(pythonModules,{files:[],roots:[root.trim()]});pythonModules=await api('python/modules/validate',spec);modulesChanged();renderModules();}catch(e){toast(e.message);}
+};
 
 async function newProject(){
  if(pending){toast('Un comando manuale è già in corso.');return;}
@@ -895,6 +1092,7 @@ function importMacro(graph){
  if(scopeStack.length)throw Error('Importa la pipeline nel canvas principale; i parametri della Procedure hanno un proprio scope.');
  validateGraphShape(graph);
  if(!graph.nodes.length)throw Error('La pipeline importata è vuota.');
+ const mergedModules=mergeModules(pythonModules,normalizeModules(graph.pythonModules),false);
  const ids=new Map(),existing=new Set(allNodes(exportProject()).map(n=>n.id));
  for(const n of allNodes(graph)){let id;do{id='node_'+String(counter++).padStart(2,'0')}while(existing.has(id));existing.add(id);ids.set(n.id,id);}
  const mergeNamed=(source,target)=>{
@@ -936,7 +1134,7 @@ function importMacro(graph){
  const wasEmpty=!nodes.length;
  // Preserve existing explicit/implicit entry before appending disconnected roots.
  if(!wasEmpty&&!entryId)entryId=getEntry()?.id||null;
- nodes.push(...graph.nodes);links.push(...graph.links);projectInputs=inputs.result;xpathConfig=xpaths.result;
+ nodes.push(...graph.nodes);links.push(...graph.links);projectInputs=inputs.result;xpathConfig=xpaths.result;pythonModules=mergedModules;updateModuleCount();
  if(wasEmpty)entryId=ids.get(importedEntry)||findEntry(nodes,links)?.id||null;
  for(const g of graph.groups){g.id=freshGroupId();groups.push(g);}
  const importedMembers=graph.nodes.map(n=>n.id),whole=groups.find(g=>g.members.length===importedMembers.length&&g.members.every(id=>importedMembers.includes(id)));
@@ -965,6 +1163,21 @@ $('runInputs').onclick=()=>{const value=prompt('Input iniziali (JSON object)',JS
 $('searchNodes').oninput=renderPalette;
 window.addEventListener('resize',()=>{applyWorkspaceLayout()});
 initializeWorkspace();renderPalette();
+window.StudioNotebook?.init({
+ getState:()=>apiState, syncLayout:renderResult, refreshState,
+ highlight:code=>typeof pythonHighlight==='function'?pythonHighlight(code):esc(code),
+ edit:(...args)=>typeof editorEdit==='function'?editorEdit(...args):null,
+ request:async(action,payload)=>{
+  if(pending)throw Error('Un comando manuale è già in corso.');
+  pending=true;
+  try{
+   if(backgroundJob)await backgroundJob;
+   await refreshState();
+   if(backgroundBusy())await waitForBackground();
+   return await api('notebook/'+action,{...payload,trusted:true});
+  }finally{pending=false;await refreshState().catch(()=>{});}
+ }
+});
 $('flowPreset').onchange=async()=>{if(!confirm('Caricare una pipeline di esempio e sostituire il canvas?'))return;const preset=$('flowPreset').value;if(!await beginManual())return;try{await manualApi('reset',{});loadPreset(preset);await refreshState();}catch(e){toast(e.message);}finally{pending=false;}};
 try{const stored=localStorage.getItem('scraperStudio.project.v1');if(stored)hydrate(JSON.parse(stored));else loadPreset('pagination');}catch(e){loadPreset('pagination');}
 applyTransform();requestAnimationFrame(fit);refreshState().catch(e=>toast(e.message));

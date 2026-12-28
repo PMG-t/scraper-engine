@@ -3,3 +3,5 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 *.log
+node_modules/
+studio/static/python-editor.bundle.js

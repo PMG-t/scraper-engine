@@ -1,6 +1,10 @@
 /* Lightweight JavaScript boot/graph regression test. Not a real browser rendering test. */
 const assert=require("node:assert/strict"), fs=require("node:fs"), vm=require("node:vm"), path=require("node:path");
 const elements=new Map();
+const markup=fs.readFileSync(path.join(__dirname,"../studio/static/index.html"),"utf8");
+const tabs=[...markup.matchAll(/data-result="([^"]+)"/g)].map(m=>{const el=makeElement();el.dataset.result=m[1];return el});
+const contextCalls=[];
+const snapshot={revision:1,editable:true,paused:false,busy:false,sections:{variables:[{key:'0',name:'seen',nameKey:'seen',ref:"ctx.variables['seen']",mutable:true,value:{type:'int',value:42,text:'42',jsonSafe:true,editable:true}}],outputs:[],inputs:[],loop:[],history:[]}};
 function makeElement(){
  return {innerHTML:"",textContent:"",value:"",hidden:false,disabled:false,style:{},dataset:{},clientWidth:550,clientHeight:460,parentElement:{scrollHeight:100,scrollTop:0},
  classList:{toggle(){},add(){},remove(){},contains(){return false}},
@@ -11,18 +15,41 @@ const document={
  documentElement:{dataset:{}},body:makeElement(),activeElement:null,hidden:false,
  getElementById(id){if(!elements.has(id))elements.set(id,makeElement());return elements.get(id)},
  querySelector(s){return s.startsWith('meta')?{content:"fake-token"}:null},
- querySelectorAll(){return []},createElementNS(){return makeElement()},createElement(){return makeElement()},addEventListener(){}
+ querySelectorAll(selector){return selector==='[data-result]'?tabs:[]},createElementNS(){return makeElement()},createElement(){return makeElement()},addEventListener(){}
 };
 const state={busy:false,revision:0,browser:{connected:false},picker:{active:false,selected:[],candidates:[]},statuses:{},results:{},raw:{},history:{},inputs:{},logs:[]};
 const context=vm.createContext({
- document,window:{addEventListener(){}},innerWidth:1440,console,assert,URL,Blob,
+ document,window:{addEventListener(){}},innerWidth:1440,console,assert,URL,Blob,contextCalls,tabs,setImmediate,
  localStorage:{getItem(){return null},setItem(){}},
  setTimeout(){return 1},clearTimeout(){},setInterval(fn){context.poll=fn},requestAnimationFrame(){},
- fetch:async()=>({ok:true,json:async()=>state}),confirm:()=>true,prompt:(p,v)=>v,navigator:{clipboard:{writeText:async()=>{}}}
+ fetch:async(uri)=>({ok:true,json:async()=>{if(uri==='/api/context'){contextCalls.push(uri);return snapshot}return state}}),confirm:()=>true,prompt:(p,v)=>v,navigator:{clipboard:{writeText:async()=>{}}}
 });
 const source=fs.readFileSync(path.join(__dirname,"../studio/static/studio.js"),"utf8");
+vm.runInContext(fs.readFileSync(path.join(__dirname,"../studio/static/context-panel.js"),"utf8"),context,{filename:"context-panel.js"});
 const tests=vm.runInContext(source+String.raw`
 assert.equal(nodes.length,5);
+const moduleSpec={files:[{path:'helpers/__init__.py',source:'from .core import clean'},{path:'helpers/core.py',source:'def clean(s): return s.strip()'}],roots:[]};
+pythonModules=normalizeModules(moduleSpec);
+assert.equal(exportProject().pythonModules.files.length,2);
+const modulesRoundtrip=JSON.parse(JSON.stringify(exportProject()));
+hydrate(modulesRoundtrip);
+assert.equal(pythonModules.files[1].path,'helpers/core.py');
+assert.throws(()=>normalizeModules({files:[{path:'../x.py',source:''}],roots:[]}));
+assert.throws(()=>mergeModules(moduleSpec,{files:[{path:'helpers/core.py',source:'different'}],roots:[]},false));
+assert.equal(mergeModules(moduleSpec,moduleSpec,false).files.length,2);
+const withEnv=normalizeModules({...moduleSpec,packages:['/path/pkg'],roots:['/local/modules'],env:[
+ {kind:'file',target:'helpers/core.py',path:'/path/.env'},
+ {kind:'root',target:'/local/modules',path:'/path/.env'},
+ {kind:'package',target:'/path/pkg',path:'/path/pkg/.env'}]});
+assert.equal(withEnv.env.length,3); assert.equal(withEnv.packages.length,1);
+pythonModules=withEnv;
+hydrate(JSON.parse(JSON.stringify(exportProject())));assert.equal(pythonModules.env.length,3);
+assert.throws(()=>normalizeModules({...moduleSpec,env:[{kind:'file',target:'missing.py',path:'/path/.env'}]}));
+assert.throws(()=>mergeModules(withEnv,{...moduleSpec,env:[{kind:'file',target:'helpers/core.py',path:'/different/.env'}]},false));
+assert.equal(mergeModules(withEnv,moduleSpec).env.length,3);
+
+loadPreset('pagination');assert.equal(pythonModules.files.length,0);
+
 assert.equal(document.documentElement.dataset.theme,'dark');
 $('themeToggle').onclick();assert.equal(document.documentElement.dataset.theme,'light');
 $('themeToggle').onclick();assert.equal(document.documentElement.dataset.theme,'dark');
@@ -67,8 +94,8 @@ toggleMacro(outer.id);assert.equal(projectedNodes().length,3);
 chooseMacro(outer.id);ungroupSelected();assert.equal(groups.length,1);
 const oldEntry=getEntry().id,oldIds=nodes.map(n=>n.id),oldLinks=links.length;
 const incoming=JSON.parse(JSON.stringify(saved));
-incoming.name='Imported';projectInputs={url:'old'};xpathConfig={title:'//old'};incoming.inputs={url:'new'};incoming.xpaths={title:'//new'};incoming.nodes[0].input[0].source='input.url';incoming.nodes[1].xpathRef='title';
-const imported=importMacro(incoming);assert.equal(imported.members.length,5);assert.equal(nodes.length,10);
+incoming.pythonModules=moduleSpec;incoming.name='Imported';projectInputs={url:'old'};xpathConfig={title:'//old'};incoming.inputs={url:'new'};incoming.xpaths={title:'//new'};incoming.nodes[0].input[0].source='input.url';incoming.nodes[1].xpathRef='title';
+const imported=importMacro(incoming);assert.equal(pythonModules.files.length,2);assert.equal(imported.members.length,5);assert.equal(nodes.length,10);
 assert.ok(imported.members.every(id=>!oldIds.includes(id)));assert.equal(getEntry().id,oldEntry);
 assert.equal(links.length,oldLinks*2);assert.equal(projectInputs.url,'old');assert.equal(projectInputs.url_import2,'new');
 assert.equal(xpathConfig.title,'//old');assert.equal(xpathConfig.title_import2,'//new');
@@ -91,7 +118,26 @@ assert.equal($('runFrom').disabled,false);
 const oldExecute=execute;let capturedMode=null;execute=mode=>capturedMode=mode;
 $('runFrom').onclick();assert.equal(capturedMode,'from');execute=oldExecute;
 chooseMacro(groups[0].id);assert.equal($('runFrom').disabled,true);
+// Context is a dock tab, never an extra workspace track.
+assert.equal(panelOrder.join(','),'library,canvas,browser,inspector');
+assert.equal(Object.keys(trackWidths(1440)).length,4);
+assert.ok(!$('workbench').style.gridTemplateColumns.includes('undefined'));
+assert.equal(contextCalls.length,0);
+const contextTab=tabs.find(b=>b.dataset.result==='context');assert.ok(contextTab);contextTab.onclick();
+assert.equal($('resultBody').hidden,true);assert.equal($('panelContext').hidden,false);
+assert.equal($('outputName').textContent,'Runtime');
+choose('node_01');assert.equal(resultTab,'context');assert.equal($('panelContext').hidden,false);
+toggleDock();assert.equal(layout.dockCollapsed,true);toggleDock();
+togglePanel('output');assert.equal(layout.collapsed.output,true);togglePanel('output');
+assert.equal(resultTab,'context');
+tabs.find(b=>b.dataset.result==='raw').onclick();assert.equal($('resultBody').hidden,false);assert.equal($('panelContext').hidden,true);
 ;(async()=>{
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.ok(contextCalls.length>=1);
+ assert.ok($('ctxTree').innerHTML.includes('seen'));assert.ok($('ctxTree').innerHTML.includes('42'));
+ const before=contextCalls.length;
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(contextCalls.length,before);
+ tabs.find(b=>b.dataset.result==='table').onclick();
  await refreshState();
  choose('node_01');
  let release,started;

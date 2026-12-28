@@ -7,7 +7,7 @@ import os
 import secrets
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -16,7 +16,12 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .browser import Browser
+from .context_inspector import context_snapshot, mutate_variables
+from .notebook import Notebook, MAX_SOURCE
 from .runtime import Cancelled, Runtime, StudioError, preview, validate_graph
+from .python_workspace import validate_modules, runtime_imports, runtime_environment, validate_env_paths
+from .python_intelligence import analyze, EDITOR_LOCK
+from .python_packages import package_path, installed_packages, ensure_packages_installed, install_editable, MAX_PACKAGES
 
 STATIC = Path(__file__).with_name("static")
 BACKGROUND_JOBS = {"browser:snapshot", "picker:state"}
@@ -34,10 +39,14 @@ class Manager:
         self.cancel = threading.Event()
         self.resume_event = threading.Event()
         self.runtime = Runtime(browser, self.event, self.cancel, pause=self.pause)
+        self.notebook = Notebook()
+        self.notebook_task = None
+        self.context_revision = 0
+        self.context_data = context_snapshot(self.runtime.context)
         self.state = {"busy": False, "job": None, "paused": False, "pausedNode": None, "revision": 0, "browser": browser.screenshot(),
                       "picker": {"active": False, "selected": [], "candidates": [], "validation": None},
                       "logs": [], "results": {}, "raw": {}, "inputs": {}, "history": {}, "statuses": {},
-                      "error": None, "traceback": None, "result": None}
+                      "error": None, "traceback": None, "result": None, "packageRestartRequired": False}
 
     def update(self, **kwargs):
         with self.lock:
@@ -47,6 +56,44 @@ class Manager:
     def snapshot(self):
         with self.lock:
             return copy.deepcopy(self.state)
+
+    def capture_context(self):
+        """Called only by the runtime worker at safe boundaries or under the manager lock."""
+        with self.lock:
+            try:
+                data = context_snapshot(self.runtime.context)
+            except Exception:
+                # A hostile/dynamic Python object must never interrupt the scraper.
+                data = {"variables": [], "outputs": [], "inputs": [], "nodeInputs": [], "loop": [], "history": [],
+                        "notice": "Context snapshot unavailable"}
+            self.context_data = data
+            self.context_revision += 1
+            self.update(contextRevision=self.context_revision)
+
+    def context_editable(self):
+        if self.state.get("notebookBusy"):
+            return False
+        if not self.state["busy"] or self.state["job"] in BACKGROUND_JOBS:
+            return True
+        return (self.state["job"] == "run" and self.state["paused"]
+                and not self.resume_event.is_set() and not self.cancel.is_set())
+
+    def inspect_context(self):
+        with self.lock:
+            return {"revision": self.context_revision, "sections": copy.deepcopy(self.context_data),
+                    "editable": self.context_editable(), "paused": self.state["paused"],
+                    "busy": self.state["busy"], "job": self.state["job"],
+                    "pausedNode": self.state["pausedNode"]}
+
+    def change_context(self, payload):
+        with self.lock:
+            if not self.context_editable():
+                raise RuntimeBusy("Context is read-only while the runtime is executing")
+            if payload.get("revision") != self.context_revision:
+                raise RuntimeBusy("Context changed; refresh the inspector and try again")
+            mutate_variables(self.runtime.context, payload)
+            self.capture_context()
+            return self.inspect_context()
 
     def log(self, message, level="info"):
         with self.lock:
@@ -71,6 +118,7 @@ class Manager:
             self.state["revision"] += 1
         self.log(f"{event.get('name', node)} · {event.get('branch', kind)}" + (f" — {event['error']}" if "error" in event else ""),
                  "error" if kind == "error" else "success" if kind == "finished" else "info")
+        self.capture_context()
         if kind in {"finished", "error"}:
             self.update(browser=self.browser.screenshot())
 
@@ -78,12 +126,29 @@ class Manager:
         self.resume_event.clear()
         with self.lock:
             self.state["statuses"][node["id"]] = "paused"
+            self.capture_context()
             self.update(paused=True, pausedNode=node["id"], browser=self.browser.screenshot())
         self.log(f"{node.get('name', node['id'])} · Waiting for manual resume")
         try:
-            while not self.resume_event.wait(.1):
+            while not self.resume_event.is_set():
                 if self.cancel.is_set():
                     raise Cancelled("Execution stopped")
+                # The paused pipeline still owns the single worker. Run cells
+                # here, not in a second thread and not behind the blocked run.
+                with self.lock:
+                    task, self.notebook_task = self.notebook_task, None
+                if task:
+                    action, source, future = task
+                    try:
+                        result = self._notebook_work(action, source, paused=True)
+                    except BaseException as exc:
+                        if not future.cancelled():
+                            future.set_exception(exc)
+                    else:
+                        if not future.cancelled():
+                            future.set_result(result)
+                else:
+                    self.resume_event.wait(.05)
             if self.cancel.is_set():
                 raise Cancelled("Execution stopped")
             with self.lock:
@@ -91,20 +156,70 @@ class Manager:
                 self.update(paused=False, pausedNode=None)
             self.log("Execution resumed")
         finally:
-            self.update(paused=False, pausedNode=None)
+            with self.lock:
+                task, self.notebook_task = self.notebook_task, None
+                if task:
+                    if not task[2].cancelled():
+                        task[2].set_exception(StudioError("Pipeline pause ended"))
+                    self.update(notebookBusy=False)
+                self.update(paused=False, pausedNode=None)
 
     def resume(self):
         with self.lock:
             if not self.state["paused"] or self.resume_event.is_set() or self.cancel.is_set():
                 raise StudioError("No pipeline waiting for resume")
+            if self.state.get("notebookBusy"):
+                raise RuntimeBusy("Wait for the notebook cell to finish before resuming")
             self.resume_event.set()
+
+    def notebook_request(self, action, payload):
+        if payload.get("trusted") is not True:
+            raise StudioError("Confirm that notebook Python code is trusted")
+        source = payload.get("source", "")
+        if action == "execute" and (not isinstance(source, str) or len(source) > MAX_SOURCE):
+            raise StudioError("Invalid notebook cell source")
+        if action not in {"execute", "reset"}:
+            raise StudioError("Unknown notebook action")
+        with self.lock:
+            if self.state.get("notebookBusy"):
+                raise RuntimeBusy("A notebook cell is already executing")
+            paused = (self.state["busy"] and self.state["job"] == "run"
+                      and self.state["paused"] and not self.resume_event.is_set()
+                      and not self.cancel.is_set())
+            if paused:
+                future = Future()
+                # Mark running so disconnect/cancellation cannot interrupt
+                # the worker's ownership of the live browser.
+                future.set_running_or_notify_cancel()
+                self.notebook_task = (action, source, future)
+                self.update(notebookBusy=True)
+                return future
+            self.begin("notebook")
+            self.update(notebookBusy=True)
+            return self.pool.submit(self._notebook_work, action, source)
+
+    def _notebook_work(self, action, source, paused=False):
+        try:
+            if action == "reset":
+                self.notebook.reset()
+                return {"ok": True}
+            return self.notebook.execute(self.runtime, source)
+        finally:
+            try:
+                self.capture_context()
+                self.update(browser=self.browser.screenshot())
+            finally:
+                with self.lock:
+                    self.update(notebookBusy=False)
+                    if not paused:
+                        self.finish()
 
     def begin(self, name):
         with self.lock:
             if self.state["busy"]:
                 raise RuntimeBusy("The browser/runtime is busy")
             self.state.update(busy=True, job=name)
-            if name not in BACKGROUND_JOBS:
+            if name not in BACKGROUND_JOBS and name != "package:install":
                 self.state.update(error=None, traceback=None)
             self.state["revision"] += 1
             self.cancel.clear()
@@ -118,7 +233,12 @@ class Manager:
         if payload.get("trusted") is not True:
             raise StudioError("Confirm that the pipeline and its Python code are trusted")
         mode = payload.get("mode", "pipeline")
-        self.begin("run")
+        modules = validate_modules(payload.get("pythonModules"))
+        ensure_packages_installed(modules["packages"])
+        with self.lock:
+            if self.state["packageRestartRequired"]:
+                raise StudioError("Restart Scraper Studio after changing installed packages, then retry.")
+            self.begin("run")
         if mode not in {"node", "from"}:
             self.update(results={}, raw={}, inputs={}, history={}, statuses={}, result=None)
         elif mode == "from":
@@ -128,7 +248,8 @@ class Manager:
             try:
                 self.browser.picker_stop()
                 self.update(picker={"active": False, "selected": [], "candidates": [], "validation": None})
-                value = self.runtime.run(graph, mode=mode, node_id=payload.get("nodeId"), initial_inputs=payload.get("inputs"))
+                with runtime_environment(modules), runtime_imports(modules):
+                    value = self.runtime.run(graph, mode=mode, node_id=payload.get("nodeId"), initial_inputs=payload.get("inputs"))
                 self.update(result=preview(value))
                 self.log("Execution complete", "success")
             except Cancelled as exc:
@@ -138,9 +259,29 @@ class Manager:
                 self.update(error=str(exc))
                 self.log(str(exc), "error")
             finally:
+                self.capture_context()
                 self.update(browser=self.browser.screenshot())
                 self.finish()
         self.pool.submit(work)
+
+    def install_package(self, payload):
+        if payload.get("trusted") is not True:
+            raise StudioError("Confirm that the local package and its build code are trusted")
+        path = str(package_path(payload.get("path")))
+        self.begin("package:install")
+
+        def work():
+            try:
+                # Pip changes the shared environment; do not analyze code until it finishes.
+                with EDITOR_LOCK:
+                    return install_editable(path)
+            finally:
+                # Editable loaders and already-imported dependencies may require reinitializing
+                # Python even when pip failed after partially updating the environment.
+                self.update(packageRestartRequired=True)
+                self.finish()
+
+        return self.pool.submit(work)
 
     def command(self, family, action, payload):
         job = f"{family}:{action}"
@@ -228,6 +369,47 @@ def create_app(browser=None, token=None):
         except StudioError as exc:
             raise HTTPException(400, str(exc)) from exc
 
+    @app.post("/api/python/analyze")
+    def python_analyze(payload: dict):
+        try:
+            if manager.snapshot()["job"] == "package:install":
+                raise HTTPException(409, "Package installation in progress")
+            return analyze(payload)
+        except (StudioError, ValueError, OSError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.post("/api/python/modules/validate")
+    def python_modules_validate(payload: dict):
+        try:
+            spec = validate_modules(payload)
+            from .python_workspace import module_roots
+            with module_roots(spec):
+                pass
+            validate_env_paths(spec)
+            return spec
+        except (StudioError, ValueError, OSError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.post("/api/python/packages/status")
+    def python_packages_status(payload: dict):
+        try:
+            paths = payload.get("paths", [])
+            if not isinstance(paths, list) or len(paths) > MAX_PACKAGES:
+                raise StudioError("Invalid package list")
+            return {"packages": installed_packages(paths),
+                    "restartRequired": manager.snapshot()["packageRestartRequired"]}
+        except (StudioError, ValueError, OSError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.post("/api/python/packages/install")
+    async def python_package_install(payload: dict):
+        try:
+            return await asyncio.wrap_future(manager.install_package(payload))
+        except RuntimeBusy as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except (StudioError, ValueError, OSError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
     @app.post("/api/resume")
     def resume():
         try:
@@ -251,11 +433,36 @@ def create_app(browser=None, token=None):
         try:
             manager.begin("reset")
             manager.runtime = Runtime(manager.browser, manager.event, manager.cancel, pause=manager.pause)
+            manager.notebook.reset()
+            manager.capture_context()
             manager.update(logs=[], history={}, results={}, raw={}, inputs={}, statuses={}, error=None, traceback=None, result=None)
             manager.finish()
             return {"ok": True}
         except StudioError as exc:
             raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/context")
+    def inspect_context():
+        return manager.inspect_context()
+
+    @app.post("/api/context/variables")
+    def change_context(payload: dict):
+        try:
+            return manager.change_context(payload)
+        except RuntimeBusy as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except (StudioError, ValueError, TypeError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.post("/api/notebook/{action}")
+    async def notebook(action: str, payload: dict):
+        try:
+            future = manager.notebook_request(action, payload)
+            return await asyncio.shield(asyncio.wrap_future(future))
+        except RuntimeBusy as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except (StudioError, ValueError, TypeError) as exc:
+            raise HTTPException(400, str(exc)) from exc
 
     @app.post("/api/{family}/{action}")
     async def command(family: str, action: str, payload: dict):
