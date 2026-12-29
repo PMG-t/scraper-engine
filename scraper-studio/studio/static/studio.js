@@ -1165,6 +1165,8 @@ window.addEventListener('resize',()=>{applyWorkspaceLayout()});
 initializeWorkspace();renderPalette();
 window.StudioNotebook?.init({
  getState:()=>apiState, syncLayout:renderResult, refreshState,
+ createEditor:(host,options)=>window.StudioPythonEditor?.create(host,{...options,theme}),
+ analyze:(action,code,cursor,previousCells)=>api('python/analyze',{action,code,...cursor,notebook:true,previousCells,modules:pythonModules}),
  highlight:code=>typeof pythonHighlight==='function'?pythonHighlight(code):esc(code),
  edit:(...args)=>typeof editorEdit==='function'?editorEdit(...args):null,
  request:async(action,payload)=>{
@@ -1174,7 +1176,7 @@ window.StudioNotebook?.init({
    if(backgroundJob)await backgroundJob;
    await refreshState();
    if(backgroundBusy())await waitForBackground();
-   return await api('notebook/'+action,{...payload,trusted:true});
+   return await api('notebook/'+action,{...payload,pythonModules,trusted:true});
   }finally{pending=false;await refreshState().catch(()=>{});}
  }
 });

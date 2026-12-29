@@ -9,6 +9,7 @@ import reprlib
 import traceback
 
 from .runtime import StudioError
+from .notebook_intelligence import bounded_sources
 
 MAX_SOURCE = 250_000
 MAX_TEXT = 48_000
@@ -73,11 +74,13 @@ class Notebook:
         self.context = None
         self.namespace = {}
         self.count = 0
+        self.analysis_sources = []
 
     def reset(self):
         self.context = None
         self.namespace = {}
         self.count = 0
+        self.analysis_sources = []
 
     def execute(self, runtime, source):
         if not isinstance(source, str) or len(source) > MAX_SOURCE:
@@ -126,6 +129,8 @@ class Notebook:
         except BaseException as exc:
             error = {"kind": "error", "type": type(exc).__name__,
                      "text": traceback.format_exc()[-MAX_TEXT:]}
+        if error is None:
+            self.analysis_sources = bounded_sources(self.analysis_sources + [source])
         streams = [{"kind": "stdout", "text": stdout.getvalue()},
                    {"kind": "stderr", "text": stderr.getvalue()}]
         return {"executionCount": self.count, "ok": error is None,

@@ -21,6 +21,7 @@ from .notebook import Notebook, MAX_SOURCE
 from .runtime import Cancelled, Runtime, StudioError, preview, validate_graph
 from .python_workspace import validate_modules, runtime_imports, runtime_environment, validate_env_paths
 from .python_intelligence import analyze, EDITOR_LOCK
+from .notebook_intelligence import metadata as notebook_metadata
 from .python_packages import package_path, installed_packages, ensure_packages_installed, install_editable, MAX_PACKAGES
 
 STATIC = Path(__file__).with_name("static")
@@ -43,6 +44,7 @@ class Manager:
         self.notebook_task = None
         self.context_revision = 0
         self.context_data = context_snapshot(self.runtime.context)
+        self.notebook_data = notebook_metadata(self.runtime.context, self.notebook)
         self.state = {"busy": False, "job": None, "paused": False, "pausedNode": None, "revision": 0, "browser": browser.screenshot(),
                       "picker": {"active": False, "selected": [], "candidates": [], "validation": None},
                       "logs": [], "results": {}, "raw": {}, "inputs": {}, "history": {}, "statuses": {},
@@ -67,6 +69,10 @@ class Manager:
                 data = {"variables": [], "outputs": [], "inputs": [], "nodeInputs": [], "loop": [], "history": [],
                         "notice": "Context snapshot unavailable"}
             self.context_data = data
+            try:
+                self.notebook_data = notebook_metadata(self.runtime.context, self.notebook)
+            except Exception:
+                self.notebook_data = {}
             self.context_revision += 1
             self.update(contextRevision=self.context_revision)
 
@@ -194,16 +200,25 @@ class Manager:
                 self.notebook_task = (action, source, future)
                 self.update(notebookBusy=True)
                 return future
+            modules = validate_modules(payload.get("pythonModules")) if action == "execute" else None
+            if action == "execute":
+                if self.state["packageRestartRequired"]:
+                    raise StudioError("Restart Scraper Studio after changing installed packages, then retry.")
+                ensure_packages_installed(modules["packages"])
             self.begin("notebook")
             self.update(notebookBusy=True)
-            return self.pool.submit(self._notebook_work, action, source)
+            return self.pool.submit(self._notebook_work, action, source, modules=modules)
 
-    def _notebook_work(self, action, source, paused=False):
+    def _notebook_work(self, action, source, paused=False, modules=None):
         try:
             if action == "reset":
                 self.notebook.reset()
                 return {"ok": True}
-            return self.notebook.execute(self.runtime, source)
+            if paused:
+                # The pipeline already holds its module roots and dotenv scope.
+                return self.notebook.execute(self.runtime, source)
+            with runtime_environment(modules), runtime_imports(modules):
+                return self.notebook.execute(self.runtime, source)
         finally:
             try:
                 self.capture_context()
@@ -374,7 +389,9 @@ def create_app(browser=None, token=None):
         try:
             if manager.snapshot()["job"] == "package:install":
                 raise HTTPException(409, "Package installation in progress")
-            return analyze(payload)
+            with manager.lock:
+                info = copy.deepcopy(manager.notebook_data) if payload.get("notebook") is True else None
+            return analyze(payload, notebook_info=info)
         except (StudioError, ValueError, OSError) as exc:
             raise HTTPException(400, str(exc)) from exc
 

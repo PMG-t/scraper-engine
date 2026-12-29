@@ -69,6 +69,19 @@ Apri **Notebook** dalla barra superiore. Il modale contiene celle Python
 eseguibili singolarmente (Ctrl/Cmd+Enter) o in sequenza (Run all); Shift+Enter
 esegue e passa alla cella successiva. Le celle condividono un namespace, con
 output di print, display, ultima espressione, eccezioni e anteprima di tabelle.
+L'editor è lo stesso CodeMirror 6 dei nodi: Jedi e Ruff forniscono
+completamenti, hover e warning. Usa Ctrl+Space per richiamare i suggerimenti:
+`ctx.` mostra le proprietà e i metodi, `ctx.variables["` propone le chiavi
+reali, `ctx.outputs["` e `ctx.node_inputs["` gli ID dei nodi, e
+`ctx.by_name("` i nomi dei nodi eseguiti. Jedi usa anche i tipi Python più
+comuni, i nomi del namespace attivo e le sorgenti delle celle precedenti.
+L'analisi è statica (non esegue le celle); un nome definito in una cella
+precedente non eseguita può comunque richiedere l'esecuzione di quella cella.
+I warning vengono aggiornati quando il Context cambia; gli import non
+utilizzati nella singola cella non sono segnalati perché possono servire
+alle altre celle. Gli editor richiedono la build npm già prevista da Studio
+(`npm install && npm run build`), altrimenti resta l'editor base.
+
 Il notebook salva le sorgenti localmente nel browser e importa/esporta file
 .ipynb v4. L'importazione non esegue codice e non ripristina gli output
 precedenti. Le celle Markdown sono editabili come testo.
@@ -99,8 +112,9 @@ gli attributi su `ctx` funzionano sempre come nei nodi. Il namespace del
 notebook viene rinnovato se cambia l'istanza del Context (ad esempio Run
 Pipeline, Run Until o Reset); Reset namespace azzera solo i nomi locali del
 notebook e non il contesto della pipeline. Il codice passa dal normale
-`Runtime.code` dei nodi; moduli e pacchetti già configurati nel runtime
-rimangono accessibili. Non usare codice non fidato: il notebook non è una
+`Runtime.code` dei nodi; quando è fermo usa i moduli, pacchetti ed eventuali
+.env collegati al progetto, durante Wait for Enter conserva l'ambiente della
+pipeline sospesa. Non usare codice non fidato: il notebook non è una
 sandbox. Non sono supportati magic IPython o widget Jupyter.
 
 ## Runtime Context

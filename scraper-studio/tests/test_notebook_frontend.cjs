@@ -23,6 +23,8 @@ notebook.init({getState:()=>state,syncLayout(){layout++},refreshState:async()=>{
  assert.equal(notebook.ownsContext(),false);
  $('openNotebook').onclick();
  assert.equal($('notebookDialog').open,true);
+ assert.equal(($('nbCells').innerHTML.match(/data-cell=/g)||[]).length,1);
+ assert.match($('nbCells').innerHTML,/rows="2"/);
  assert.equal($('panelContext').parentNode,$('nbContextHost'));
  assert.equal(notebook.contextVisible(),true);
  $('nbToggleContext').onclick();
@@ -31,14 +33,14 @@ notebook.init({getState:()=>state,syncLayout(){layout++},refreshState:async()=>{
  assert.equal(notebook.contextVisible(),true);
  assert.ok(layout>=3);
  await $('nbRunAll').onclick();
- assert.equal(calls.length,2);
+ assert.equal(calls.length,1);
  assert.ok(calls[0].payload.source.includes('ctx.variables'));
  state={busy:true,paused:false,job:'run'};notebook.stateChanged(state);
  assert.equal($('nbRunAll').disabled,true);
  state={busy:true,paused:true,job:'run'};notebook.stateChanged(state);
  assert.equal($('nbRunAll').disabled,false);
  await $('nbRunAll').onclick();
- assert.equal(calls.length,4);
+ assert.equal(calls.length,2);
  $('nbClose').onclick();
  assert.equal($('panelContext').parentNode,$('panelOutput'));
  assert.equal(notebook.ownsContext(),false);

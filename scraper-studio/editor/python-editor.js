@@ -1,10 +1,10 @@
 import {basicSetup, EditorView} from "codemirror";
-import {EditorState, Compartment} from "@codemirror/state";
+import {EditorState, Compartment, Prec} from "@codemirror/state";
 import {python} from "@codemirror/lang-python";
 import {HighlightStyle, syntaxHighlighting, indentUnit} from "@codemirror/language";
 import {tags} from "@lezer/highlight";
 import {autocompletion} from "@codemirror/autocomplete";
-import {linter, lintGutter} from "@codemirror/lint";
+import {linter, lintGutter, forceLinting} from "@codemirror/lint";
 import {indentWithTab} from "@codemirror/commands";
 import {keymap, hoverTooltip} from "@codemirror/view";
 
@@ -46,10 +46,12 @@ const editors=new Set();
 function create(host, options) {
   let updating = false, disposed = false;
   const report = options.report || (()=>{});
-  const dark = new Compartment();
+  const dark = new Compartment(), access = new Compartment();
+  const accessMode = value => [EditorState.readOnly.of(value), EditorView.editable.of(!value)];
   const complete = async context => {
     const {state,pos} = context, word=context.matchBefore(/\w*/);
-    if(!context.explicit && (!word || word.from===word.to) && state.sliceDoc(Math.max(0,pos-1),pos)!==".") return null;
+    const quoteContext=options.notebook && /(?:ctx\.(?:variables|outputs|node_inputs|node_raw|inputs|history|names|by_name)|\b(?:variables|node_outputs|node_inputs|node_raw))\s*[\[(]\s*(['"])(?:\\.|(?!\1)[^\\\r\n])*$/.test(state.sliceDoc(state.doc.lineAt(pos).from,pos));
+    if(!context.explicit && !quoteContext && (!word || word.from===word.to) && state.sliceDoc(Math.max(0,pos-1),pos)!==".") return null;
     const source=state.doc.toString(), cursor=location(state.doc,pos);
     try {
       const data=await options.request("complete",source,cursor);
@@ -58,7 +60,7 @@ function create(host, options) {
       // Jedi counts code points, CodeMirror indexes UTF-16.
       const currentLine=state.doc.lineAt(pos);
       const from=offset(state.doc,currentLine.number,Math.max(0,cursor.column-prefix));
-      return {from,options:data.items.map(item=>({label:item.label,type:({function:"function",class:"class",module:"namespace",param:"variable",statement:"variable",keyword:"keyword",property:"property"}[item.type]||"text"),detail:item.detail}))};
+      return {from,filter:data.filter!==false,options:data.items.map(item=>({label:item.label,apply:item.apply,type:({function:"function",class:"class",module:"namespace",param:"variable",statement:"variable",keyword:"keyword",property:"property"}[item.type]||"text"),detail:item.detail}))};
     } catch {return null;}
   };
   const diagnostics=linter(async view=>{
@@ -96,6 +98,11 @@ function create(host, options) {
   const state=EditorState.create({doc:options.value,extensions:[
     basicSetup, python(), syntaxHighlighting(palette), visualTheme,
     indentUnit.of("    "), EditorState.tabSize.of(4), keymap.of([indentWithTab]),
+    access.of(accessMode(!!options.readOnly)),
+    ...(options.onRun?[Prec.highest(keymap.of([
+      {key:"Mod-Enter",run(){options.onRun(false);return true;}},
+      {key:"Shift-Enter",run(){options.onRun(true);return true;}}
+    ]))]:[]),
     dark.of(EditorView.theme({}, {dark:options.theme==="dark"})),
     autocompletion({override:[complete],activateOnTyping:true}),
     diagnostics, lintGutter(), hover,
@@ -111,6 +118,9 @@ function create(host, options) {
     selection:()=>({start:view.state.selection.main.from,end:view.state.selection.main.to}),
     theme(value){view.dispatch({effects:dark.reconfigure(EditorView.theme({}, {dark:value==="dark"}))});},
     refresh(){view.requestMeasure();},
+    focus(){view.focus();},
+    lint(){if(!disposed)forceLinting(view);},
+    setReadOnly(value){if(view.state.readOnly!==!!value)view.dispatch({effects:access.reconfigure(accessMode(!!value))});},
     destroy(){disposed=true;editors.delete(instance);view.destroy();}
   };
   editors.add(instance);

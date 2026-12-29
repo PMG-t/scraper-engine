@@ -4,6 +4,7 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='scraperStudio.notebook.v1';
+const editors=new Map();let lintTimer=null,lastContextRevision=-1;
 let bridge, cells=[], serial=0, busy=false, active=null, accepted=false, home=null, side=true, sideWidth=390;
 const newCell=(source='',kind='code')=>({id:'c'+(++serial),source,kind,outputs:[],count:null});
 const byId=id=>cells.find(c=>c.id===id);
@@ -13,10 +14,38 @@ function readLocal(){
  try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');
   if(Array.isArray(saved?.cells)){cells=saved.cells.slice(0,200).map(c=>newCell(String(c.source??'').slice(0,250000),c.kind==='markdown'?'markdown':'code'));side=saved.side!==false;sideWidth=Number(saved.sideWidth)||390;}
  }catch{}
- if(!cells.length)cells=[newCell('# Ispeziona le variabili e gli output reali\nctx.variables'),newCell('# Testa Selenium sulla pagina corrente\n# ctx.xpath("//a")')];
+ if(!cells.length)cells=[newCell('# Ispeziona le variabili e gli output reali\nctx.variables')];
 }
 function message(text,error=false){$('nbMessage').textContent=text;$('nbMessage').classList.toggle('nb-error',error);}
 function cellEl(id){return $('nbCells').querySelector('[data-cell="'+id+'"]');}
+function destroyEditors(){
+ if(lintTimer!==null){clearTimeout(lintTimer);lintTimer=null;}
+ for(const {editor} of editors.values())editor.destroy();editors.clear();
+}
+function requestLint(){
+ if(!$('notebookDialog').open||!editors.size)return;
+ if(lintTimer!==null)clearTimeout(lintTimer);
+ lintTimer=setTimeout(()=>{
+  lintTimer=null;
+  // Re-check visible cells, not 200 offscreen cells on every runtime event.
+  for(const {editor,host} of editors.values()){
+   const r=host.getBoundingClientRect?.(),dialog=$('notebookDialog').getBoundingClientRect?.();
+   if(!r||!dialog||r.bottom>=dialog.top&&r.top<=dialog.bottom)editor.lint?.();
+  }
+ },350);
+}
+function previousCells(c){
+ const result=[];let remaining=80000;
+ for(let i=cells.indexOf(c)-1;i>=0&&result.length<32;i--){
+  const other=cells[i];if(other.kind!=='code'||other.source.length>remaining)continue;
+  result.unshift(other.source);remaining-=other.source.length;
+ }
+ return result;
+}
+function runShortcut(c,advance){
+ if(busy)return;
+ runCells([c]).then(ok=>{if(ok&&advance){const next=cells[cells.indexOf(c)+1];if(next)focusCell(next.id);else addCell(c.id);}});
+}
 function stateAllowed(state=bridge?.getState()||{}){return !state.notebookBusy&&(!state.busy||state.paused||['browser:snapshot','picker:state'].includes(state.job));}
 function stateChanged(state){
  if(!bridge)return;
@@ -27,6 +56,10 @@ function stateChanged(state){
  $('nbCells').querySelectorAll('[data-nb-run]').forEach(b=>b.disabled=disabled);
  $('nbCells').querySelectorAll('[data-nb-edit]').forEach(b=>b.disabled=busy);
  $('nbCells').querySelectorAll('textarea').forEach(t=>t.readOnly=busy);
+ for(const {editor} of editors.values())editor.setReadOnly?.(busy);
+ if(state.contextRevision!==undefined&&state.contextRevision!==lastContextRevision){
+  lastContextRevision=state.contextRevision;requestLint();
+ }
 }
 function outputMarkup(c){
  return c.outputs.map(o=>{
@@ -46,19 +79,46 @@ function updateOutput(c){
 }
 function paintEditor(el,c){
  const ta=el.querySelector('textarea'),mirror=el.querySelector('.nb-highlight');
+ const rows=Math.max(1,Math.min(16,ta.value.split('\n').length));if(ta.rows!==rows)ta.rows=rows;
  if(c.kind==='code'){ta.classList.remove('nb-plain');mirror.innerHTML=bridge.highlight(ta.value)+'\n';mirror.scrollTop=ta.scrollTop;mirror.scrollLeft=ta.scrollLeft;}
  else{ta.classList.add('nb-plain');mirror.innerHTML='';}
 }
 function render(){
- $('nbCells').innerHTML=cells.map((c,i)=>'<article class="nb-cell" data-cell="'+c.id+'"><div class="nb-cell-head"><span class="nb-prompt">'+(c.id===active?'[*]':c.count===null?'[ ]':'['+c.count+']')+'</span><select class="nb-cell-kind" data-nb-edit aria-label="Tipo di cella"><option value="code" '+(c.kind==='code'?'selected':'')+'>Python</option><option value="markdown" '+(c.kind==='markdown'?'selected':'')+'>Markdown</option></select>'+(c.kind==='code'?'<button class="btn small primary" data-nb-run title="Esegui cella (Ctrl+Enter)">▶ Run</button>':'')+'<span class="spacer"></span><button class="btn small" data-nb-edit data-move="-1" title="Sposta sopra" '+(i===0?'aria-disabled="true"':'')+'>↑</button><button class="btn small" data-nb-edit data-move="1" title="Sposta sotto" '+(i===cells.length-1?'aria-disabled="true"':'')+'>↓</button><button class="btn small" data-nb-edit data-add title="Aggiungi cella sotto">＋</button><button class="btn small" data-nb-edit data-delete title="Elimina cella">×</button></div><div class="nb-editor"><pre class="nb-highlight" aria-hidden="true"></pre><textarea aria-label="Contenuto cella '+(i+1)+'" spellcheck="false" wrap="off" rows="'+Math.max(3,Math.min(16,c.source.split('\n').length+1))+'">'+esc(c.source)+'</textarea></div><div class="nb-output">'+outputMarkup(c)+'</div></article>').join('');
+ destroyEditors();
+ $('nbCells').innerHTML=cells.map((c,i)=>'<article class="nb-cell" data-cell="'+c.id+'"><div class="nb-cell-head"><span class="nb-prompt">'+(c.id===active?'[*]':c.count===null?'[ ]':'['+c.count+']')+'</span><select class="nb-cell-kind" data-nb-edit aria-label="Tipo di cella"><option value="code" '+(c.kind==='code'?'selected':'')+'>Python</option><option value="markdown" '+(c.kind==='markdown'?'selected':'')+'>Markdown</option></select>'+(c.kind==='code'?'<button class="btn small primary" data-nb-run title="Esegui cella (Ctrl+Enter)">▶ Run</button>':'')+'<span class="spacer"></span><button class="btn small" data-nb-edit data-move="-1" title="Sposta sopra" '+(i===0?'aria-disabled="true"':'')+'>↑</button><button class="btn small" data-nb-edit data-move="1" title="Sposta sotto" '+(i===cells.length-1?'aria-disabled="true"':'')+'>↓</button><button class="btn small" data-nb-edit data-add title="Aggiungi cella sotto">＋</button><button class="btn small" data-nb-edit data-delete title="Elimina cella">×</button></div><div class="nb-editor"><pre class="nb-highlight" aria-hidden="true"></pre><textarea aria-label="Contenuto cella '+(i+1)+'" spellcheck="false" wrap="off" rows="'+Math.max(1,Math.min(16,c.source.split('\n').length))+'">'+esc(c.source)+'</textarea></div><div class="nb-output">'+outputMarkup(c)+'</div></article>').join('');
  $('nbCells').querySelectorAll('[data-cell]').forEach(el=>{
   const c=byId(el.dataset.cell),ta=el.querySelector('textarea');
   const paint=()=>paintEditor(el,c);
+  let modern=false;
+  if(c.kind==='code'&&$('notebookDialog').open&&bridge.createEditor){
+   const area=el.querySelector('.nb-editor'),host=document.createElement('div'),status=document.createElement('span');
+   host.className='nb-ide-host';status.className='nb-ide-status';status.textContent='Python';
+   const editor=bridge.createEditor(host,{
+    value:c.source,notebook:true,readOnly:busy,
+    onChange(value){c.source=value;persist();requestLint();},
+    onRun:advance=>runShortcut(c,advance),
+    report(text){status.textContent=text;status.title=text;},
+    request:(action,code,cursor)=>bridge.analyze(action,code,cursor,previousCells(c))
+   });
+   if(editor){
+    area.classList.add('nb-modern');area.replaceChildren(host);
+    el.querySelector('.nb-cell-head').insertBefore(status,el.querySelector('.spacer'));
+    editors.set(c.id,{editor,host});editor.refresh?.();
+    host.addEventListener('focusin',()=>editor.lint?.());
+    modern=true;
+   }
+  }
+  if(!modern){
+  if(c.kind==='code'){
+   const status=document.createElement('span');status.className='nb-ide-status';status.textContent='Python · base editor';
+   status.title='Esegui npm install && npm run build in scraper-studio per abilitare CodeMirror';
+   el.querySelector('.nb-cell-head').insertBefore(status,el.querySelector('.spacer'));
+  }
   ta.addEventListener('input',()=>{c.source=ta.value;paint();persist();});
   ta.addEventListener('scroll',paint);
   ta.addEventListener('keydown',e=>{
    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||e.shiftKey)&&c.kind==='code'){
-    e.preventDefault();if(!busy){runCells([c]).then(ok=>{if(ok&&e.shiftKey){const next=cells[cells.indexOf(c)+1];if(next)focusCell(next.id);else addCell(c.id);}});}return;
+    e.preventDefault();runShortcut(c,e.shiftKey);return;
    }
    if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey||busy||c.kind!=='code')return;
    let change=bridge.edit(ta.value,ta.selectionStart,ta.selectionEnd,e.key,e.shiftKey);
@@ -66,16 +126,17 @@ function render(){
    if(!change&&e.key==='Enter'){const start=ta.selectionStart,line=ta.value.slice(0,start).split('\n').at(-1),indent=(line.match(/^\s*/)||[''])[0]+(line.trimEnd().endsWith(':')?'    ':'');const insert='\n'+indent;change={insert,from:start,to:ta.selectionEnd,start:start+insert.length,end:start+insert.length};}
    if(change){e.preventDefault();ta.setRangeText(change.insert,change.from,change.to,'end');ta.setSelectionRange(change.start,change.end);c.source=ta.value;paint();persist();}
   });
+  paint();
+  }
   const run=el.querySelector('[data-nb-run]');if(run)run.onclick=()=>runCells([c]);
   el.querySelector('.nb-cell-kind').onchange=e=>{c.kind=e.target.value;c.outputs=[];c.count=null;render();persist();};
   el.querySelector('[data-add]').onclick=()=>addCell(c.id);
   el.querySelector('[data-delete]').onclick=()=>{if(busy)return;cells=cells.filter(x=>x!==c);if(!cells.length)cells=[newCell()];render();persist();};
   el.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{if(busy)return;const i=cells.indexOf(c),j=i+Number(b.dataset.move);if(j<0||j>=cells.length)return;[cells[i],cells[j]]=[cells[j],cells[i]];render();persist();focusCell(c.id);});
-  paint();
  });
  stateChanged(bridge.getState());
 }
-function focusCell(id){const el=cellEl(id);el?.querySelector('textarea')?.focus();el?.scrollIntoView?.({block:'nearest'});}
+function focusCell(id){const el=cellEl(id),binding=editors.get(id);if(binding)binding.editor.focus?.();else el?.querySelector('textarea')?.focus();el?.scrollIntoView?.({block:'nearest'});}
 function addCell(after){if(busy||cells.length>=200)return;const c=newCell(),index=after?cells.findIndex(x=>x.id===after)+1:cells.length;cells.splice(index,0,c);render();persist();focusCell(c.id);}
 function trust(){if(accepted)return true;accepted=confirm('Il notebook esegue Python locale con accesso al computer e al browser attivo. Esegui solo codice che hai scritto o verificato. Continuare?');return accepted;}
 async function runCells(list){
@@ -94,7 +155,7 @@ async function runCells(list){
   }
   if(ok)message('Esecuzione completata.');
   return ok;
- }finally{busy=false;active=null;stateChanged(bridge.getState());}
+ }finally{busy=false;active=null;stateChanged(bridge.getState());requestLint();}
 }
 async function resetNamespace(){
  if(busy||!stateAllowed()||!confirm('Azzera variabili locali e import del notebook? Il Context della pipeline rimane intatto.'))return;
@@ -128,15 +189,16 @@ async function load(file){
 function ownsContext(){return home!==null;}
 function contextVisible(){return ownsContext()&&$('notebookDialog').open&&side;}
 function setSide(value){
- side=value;$('nbSidebar').hidden=!side;$('nbSplitter').hidden=!side;$('nbLayout').classList.toggle('nb-no-side',!side);$('nbToggleContext').setAttribute('aria-pressed',String(side));bridge.syncLayout();persist();
+ side=value;$('nbSidebar').hidden=!side;$('nbSplitter').hidden=!side;$('nbLayout').classList.toggle('nb-no-side',!side);$('nbToggleContext').setAttribute('aria-pressed',String(side));bridge.syncLayout();for(const {editor} of editors.values())editor.refresh?.();persist();
 }
-function width(value){const max=Math.max(270,Math.min(850,$('nbLayout').clientWidth*.67));sideWidth=Math.max(270,Math.min(max,value));$('nbLayout').style.setProperty('--nb-side',sideWidth+'px');}
+function width(value){const max=Math.max(270,Math.min(850,$('nbLayout').clientWidth*.67));sideWidth=Math.max(270,Math.min(max,value));$('nbLayout').style.setProperty('--nb-side',sideWidth+'px');for(const {editor} of editors.values())editor.refresh?.();}
 function open(){
  const dlg=$('notebookDialog');if(dlg.open)return;
  const panel=$('panelContext');home=panel.parentNode;$('nbContextHost').appendChild(panel);
  dlg.showModal();width(sideWidth);setSide(side);render();bridge.refreshState().catch(()=>{});
 }
 function restore(){
+ destroyEditors();
  if(home){home.appendChild($('panelContext'));home=null;bridge.syncLayout();}
 }
 function init(connection){
