@@ -194,6 +194,14 @@ body.resizing-panels *{user-select:none!important}
 @container outputdock (max-width:620px){#panelOutput .dock-heading #resultStatus{display:none}}
 @container outputdock (max-width:460px){#panelOutput .dock-heading #outputName,#panelOutput .dock-result-separator{display:none}}
 
+/* Marquee selection: screen-space overlay above the transformed canvas. */
+.selection-rect{position:absolute;z-index:4;pointer-events:none;border:1px solid var(--blue);background:color-mix(in srgb,var(--blue) 16%,transparent);border-radius:2px}
+.canvas-viewport{user-select:none}
+.canvas-viewport:focus-visible{outline:1px solid var(--blue);outline-offset:-1px}
+.canvas-viewport.selecting{cursor:crosshair;user-select:none}
+.canvas-viewport.panning,.canvas-viewport.panning .node,.canvas-viewport.dragging-nodes,.canvas-viewport.dragging-nodes .node{cursor:grabbing}
+[data-theme="light"] .selection-rect{border-color:#477dc5;background:#477dc522}
+
 /* Composite: graph presentation layer only */
 .canvas-toolbar .macro-tool{width:auto;padding:0 7px;font-size:10px;font-weight:650;white-space:nowrap}
 .canvas-divider{width:1px;background:#3a4652;align-self:stretch;margin:3px 1px}
@@ -430,3 +438,11 @@ body.resizing-panels *{user-select:none!important}
 .package-restart-note{border-color:var(--orange);color:var(--orange)}
 .package-install-notice details{margin-top:5px;color:var(--muted)}
 .package-install-notice pre{margin:6px 0;max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.5 monospace}
+
+/* Expanded node editor shares the notebook's live Context sidebar. */
+.python-context-dialog{width:min(96vw,1680px);height:min(91dvh,1100px);max-width:96vw;max-height:91dvh}
+.nb-layout.python-context-layout{--nb-side:390px;grid-template-columns:minmax(0,1fr) 5px minmax(0,min(var(--nb-side),65%))}
+.nb-layout.python-context-layout.nb-no-side{grid-template-columns:minmax(0,1fr)}
+.python-context-layout .python-dialog-body{min-width:0;overflow:hidden}
+.python-context-dialog .python-dialog-head{justify-content:flex-start;flex-wrap:wrap}
+.python-context-dialog .python-dialog-head .dialog-code-title{min-width:0}

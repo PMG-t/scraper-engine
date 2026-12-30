@@ -32,7 +32,7 @@ class Markup(HTMLParser):
         if "data-result" in attrs:
             self.tabs.append(attrs["data-result"])
         if tag == "script" and "src" in attrs:
-            self.scripts.append(attrs["src"])
+            self.scripts.append(attrs["src"].split("?", 1)[0])
         if tag not in self.void:
             self.stack.append((tag, id_))
 
@@ -65,3 +65,12 @@ class ContextDockMarkupTests(unittest.TestCase):
         self.assertEqual(dom.tabs, ["table", "raw", "input", "history", "context"])
         self.assertLess(dom.scripts.index("/static/context-panel.js"),
                         dom.scripts.index("/static/studio.js"))
+
+    def test_expanded_python_editor_has_context_sidebar(self):
+        path = Path(__file__).resolve().parents[1] / "studio/static/index.html"
+        dom = Markup(path.read_text(encoding="utf-8"))
+        self.assertEqual(dom.parents["pythonDialogEditor"], "pythonDialogLayout")
+        self.assertEqual(dom.parents["pythonContextSidebar"], "pythonDialogLayout")
+        self.assertEqual(dom.parents["pythonContextSplitter"], "pythonDialogLayout")
+        self.assertEqual(dom.parents["pythonContextHost"], "pythonContextSidebar")
+        self.assertEqual(dom.parents["panelContext"], "panelOutput")

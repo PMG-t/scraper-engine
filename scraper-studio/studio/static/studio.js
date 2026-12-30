@@ -41,7 +41,7 @@ const types={
 
 };
 
-let counter=6,chosen='node_03',tab='config',resultTab='table',picking=false,picked=[],zoom=.88,pan={x:22,y:16},tool='select',armed=null,drag=null,preset='pagination',executionHistory={},logEntries=[],resultByNode={},rawByNode={};
+let counter=6,chosen='node_03',tab='config',resultTab='table',picking=false,picked=[],zoom=.88,pan={x:22,y:16},armed=null,drag=null,preset='pagination',executionHistory={},logEntries=[],resultByNode={},rawByNode={};
 const branchPorts=n=>n.type==='if'?['true','false']:['while','foreach','iterated'].includes(n.type)?['body','done']:['end','break','continue'].includes(n.type)?[]:['out'];
 const isBranch=n=>branchPorts(n).length===2;
 function makeNode(id,type,name,x,y,extra={}){
@@ -148,7 +148,100 @@ function validateGroups(graph){
  }
  graph.groups=valid;
 }
-function resetGroupingSelection(){multiSelected.clear();chosenGroup=null;}
+// Arm on the first *press*, not on click/dblclick (which fire after release).
+// Native mousedown.detail is a second, independent source for mouse/trackpad.
+const DOUBLE_CLICK_MS=750,DOUBLE_CLICK_DISTANCE=64,BACKGROUND_CLICK_SLOP=12;
+let backgroundClick=null,backgroundClickTimer=null;
+function cancelBackgroundClick(){
+ if(backgroundClickTimer!==null)clearTimeout(backgroundClickTimer);
+ backgroundClickTimer=null;backgroundClick=null;
+}
+function commitBackgroundClick(){
+ const click=backgroundClick;cancelBackgroundClick();
+ if(click?.clear)applySelection(new Set());
+}
+function canvasEventTime(e){return Number.isFinite(e.timeStamp)?e.timeStamp:Date.now();}
+function armBackgroundPress(e){
+ cancelBackgroundClick();
+ backgroundClick={x:e.clientX,y:e.clientY,time:canvasEventTime(e),clear:false};
+}
+function rememberBackgroundClick(active,e){
+ if(active.moved){cancelBackgroundClick();return;}
+ if(!backgroundClick)armBackgroundPress(e);
+ Object.assign(backgroundClick,{x:e.clientX,y:e.clientY,time:canvasEventTime(e),clear:active.clear});
+ clearTimeout(backgroundClickTimer);
+ backgroundClickTimer=setTimeout(commitBackgroundClick,DOUBLE_CLICK_MS);
+}
+function takeBackgroundDoubleClick(e){
+ const previous=backgroundClick,elapsed=previous?canvasEventTime(e)-previous.time:Infinity;
+ const isDouble=!!previous&&elapsed>=0&&elapsed<=DOUBLE_CLICK_MS&&Math.hypot(e.clientX-previous.x,e.clientY-previous.y)<=DOUBLE_CLICK_DISTANCE;
+ cancelBackgroundClick();
+ return isDouble;
+}
+// Optional diagnostic: captures only canvas event metadata, never page data.
+let canvasTrace=null;
+window.scraperStudioCanvasDebug=(enable=true)=>{
+ if(enable&&canvasTrace===null)canvasTrace=[];
+ if(!enable){const trace=canvasTrace||[];canvasTrace=null;return trace;}
+ return canvasTrace.slice();
+};
+function traceCanvas(e,phase=e.type){
+ if(!canvasTrace)return;
+ canvasTrace.push({phase,t:Math.round(canvasEventTime(e)),detail:e.detail,button:e.button,buttons:e.buttons,pointerType:e.pointerType,x:e.clientX,y:e.clientY,shift:!!e.shiftKey,drag:drag?.kind||null,armed:!!backgroundClick});
+ if(canvasTrace.length>80)canvasTrace.shift();
+}
+function resetGroupingSelection(){cancelBackgroundClick();multiSelected.clear();chosenGroup=null;}
+// Selection always refers to atomic nodes. A visible collapsed macro is
+// selected/moved/deleted as a unit, never as a second copy of its members.
+function selectionIds(){
+ const ids=new Set(multiSelected);
+ if(chosen)ids.add(chosen);
+ const g=groupById(chosenGroup);if(g)g.members.forEach(id=>ids.add(id));
+ return new Set(nodes.filter(n=>ids.has(n.id)).map(n=>n.id));
+}
+function paintSelection(ids,primary=null,groupId=null){
+ document.querySelectorAll('.node').forEach(el=>{
+  const g=groupById(el.dataset.macroId),included=g?g.members.every(id=>ids.has(id)):ids.has(el.dataset.node);
+  el.classList.toggle('selected',g?groupId===g.id:primary===el.dataset.node);
+  el.classList.toggle('multi-selected',included&&!(primary===el.dataset.node));
+ });
+ document.querySelectorAll('[data-frame]').forEach(el=>el.classList.toggle('selected',el.dataset.frame===groupId));
+}
+function applySelection(ids,preferredGroup=null){
+ cancelBackgroundClick();
+ const next=new Set(nodes.filter(n=>ids.has(n.id)).map(n=>n.id));
+ // A collapsed macro cannot contain a partial, invisible selection.
+ for(const g of visibleGroups().filter(g=>g.collapsed))if(g.members.some(id=>next.has(id)))g.members.forEach(id=>next.add(id));
+ const g=groupById(preferredGroup);
+ const exact=g&&g.members.length===next.size&&g.members.every(id=>next.has(id))?g:
+  visibleGroups().find(g=>g.collapsed&&g.members.length===next.size&&g.members.every(id=>next.has(id)));
+ const primary=!exact&&next.size===1?[...next][0]:null;
+ if(picking&&chosen!==primary)setPicking(false);
+ chosen=primary;chosenGroup=exact?.id||null;
+ multiSelected=next.size>1||exact?next:new Set();
+ paintSelection(next,chosen,chosenGroup);
+ updateGroupTools();renderInspector();renderResult();highlight();drawMinimap();
+}
+function toggleSelectionMembers(ids){
+ const next=selectionIds(),remove=ids.every(id=>next.has(id));
+ for(const id of ids)remove?next.delete(id):next.add(id);
+ applySelection(next);
+}
+function focusCanvas(){ $('viewport').focus?.({preventScroll:true}); }
+function beginNodeDrag(e,ids,groupId=null){
+ if(e.button!==0||e.target.closest('button')||drag&&drag.kind!=='background')return;
+ if(drag?.kind==='background')drag=null;
+ cancelBackgroundClick();e.preventDefault();e.stopPropagation();focusCanvas();
+ if(e.shiftKey||e.ctrlKey||e.metaKey){toggleSelectionMembers(ids);return;}
+ const current=selectionIds();
+ if(!ids.every(id=>current.has(id)))applySelection(new Set(ids),groupId);
+ const selected=selectionIds();
+ drag={kind:'nodes',pointerId:e.pointerId,x:e.clientX,y:e.clientY,zoom,
+  members:nodes.filter(n=>selected.has(n.id)).map(n=>({id:n.id,x:n.x,y:n.y}))};
+ $('viewport').setPointerCapture?.(e.pointerId);
+ $('viewport').classList.add('dragging-nodes');
+}
+
 function freshGroupId(){let i=1;while(groupById('macro_'+i)||nodes.some(n=>n.id==='macro_'+i))i++;return 'macro_'+i;}
 function collapsedGroup(id){return groups.filter(g=>g.collapsed&&g.members.includes(id)).sort((a,b)=>b.members.length-a.members.length)[0];}
 function visibleGroups(){return groups.filter(g=>!groups.some(p=>p!==g&&p.collapsed&&p.members.length>g.members.length&&g.members.every(id=>p.members.includes(id))));}
@@ -198,11 +291,19 @@ function frameMarkup(g){
  const b=frameBounds(g);return '<div class="macro-frame '+(chosenGroup===g.id?'selected':'')+'" data-frame="'+g.id+'" style="left:'+b.x+'px;top:'+b.y+'px;width:'+b.w+'px;height:'+b.h+'px"><button class="macro-frame-title" data-choose-macro="'+g.id+'" title="Seleziona macro-nodo">'+icon('box')+' '+esc(g.name)+' <small>'+g.members.length+' nodi</small></button><button class="macro-expand" data-toggle-macro="'+g.id+'" title="Collassa macro-nodo">−</button></div>';
 }
 function positionFrames(){for(const g of visibleGroups().filter(g=>!g.collapsed)){const el=document.querySelector('[data-frame="'+g.id+'"]');if(!el)continue;const b=frameBounds(g);Object.assign(el.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});}}
-function chooseMacro(id){const g=groupById(id);if(!g)return;if(picking)setPicking(false);chosen=null;chosenGroup=id;multiSelected=new Set(g.members);renderNodes();renderInspector();renderResult();}
-function toggleMacro(id){const g=groupById(id);if(!g)return;g.collapsed=!g.collapsed;if(g.collapsed&&(chosen&&g.members.includes(chosen)||chosenGroup&&groupById(chosenGroup)?.members.every(id=>g.members.includes(id)))){chosen=null;chosenGroup=g.id;multiSelected=new Set(g.members);}renderNodes();renderInspector();renderResult();}
+function chooseMacro(id){const g=groupById(id);if(!g)return;cancelBackgroundClick();if(picking)setPicking(false);chosen=null;chosenGroup=id;multiSelected=new Set(g.members);renderNodes();renderInspector();renderResult();}
+function toggleMacro(id){
+ const g=groupById(id);if(!g)return;
+ const ids=selectionIds(),preferred=chosenGroup||g.id;
+ g.collapsed=!g.collapsed;
+ if(g.collapsed&&g.members.some(id=>ids.has(id))){
+  g.members.forEach(id=>ids.add(id));applySelection(ids,preferred);
+ }
+ renderNodes();renderInspector();renderResult();
+}
 function groupSelected(){
  if(foregroundBusy()){toast('Ferma prima il runtime.');return;}
- const ids=[...multiSelected].filter(id=>nodes.some(n=>n.id===id));if(ids.length<2){toast('Seleziona almeno due nodi con Shift/Ctrl + clic.');return;}
+ const ids=[...selectionIds()];if(ids.length<2){toast('Seleziona almeno due nodi con il riquadro o Shift/Ctrl + clic.');return;}
  const set=new Set(ids);
  for(const g of groups){const overlap=g.members.filter(id=>set.has(id)).length;if(overlap===ids.length&&overlap===g.members.length){chooseMacro(g.id);toast('I nodi appartengono già a questo macro-nodo.');return;}if(overlap&&overlap!==ids.length&&overlap!==g.members.length){toast('Seleziona il macro-nodo intero o solo membri al suo interno.');return;}}
  const name=prompt('Nome del macro-nodo','Macro '+(groups.length+1));if(!name?.trim())return;
@@ -214,13 +315,16 @@ function ungroupSelected(){
  groups=groups.filter(g=>g.id!==chosenGroup);resetGroupingSelection();renderNodes();renderInspector();renderResult();persistLater();
 }
 function updateGroupTools(){
- $('groupNodes').disabled=multiSelected.size<2||foregroundBusy();
+ const count=selectionIds().size;
+ $('groupNodes').disabled=count<2||foregroundBusy();
  $('ungroupNodes').disabled=!chosenGroup||foregroundBusy();
- $('selectionCount').textContent=multiSelected.size>1?multiSelected.size+' selezionati':'';
+ $('deleteNode').disabled=!count||foregroundBusy();
+ $('selectionCount').textContent=count>1?count+' selezionati':'';
 }
 function renderMacroInspector(g){
  const p=groupPorts(g);$('nodeId').textContent=g.id;$('inspectorTitle').innerHTML='<span class="operation-icon flow">'+icon('box')+'</span><div><strong>'+esc(g.name)+'</strong><small>Raggruppamento grafico · '+g.members.length+' nodi</small></div>';
- $('runNode').disabled=$('runUntil').disabled=$('runFrom').disabled=$('deleteNode').disabled=true;
+ $('runNode').disabled=$('runUntil').disabled=$('runFrom').disabled=true;
+ $('deleteNode').disabled=foregroundBusy()||!g.members.length;
  $('inspectorBody').innerHTML='<div class="field"><label>Macro name</label><input id="macroName" value="'+esc(g.name)+'"></div><button id="macroInspectToggle" class="btn small" style="width:100%;margin-bottom:8px">'+(g.collapsed?'Espandi':'Collassa')+'</button><button id="macroInspectUngroup" class="btn small" style="width:100%">Ungroup</button><div class="sub-heading">Ingressi</div>'+p.input.map(x=>'<div class="macro-inspector-port">'+esc(x.label)+'</div>').join('')+'<div class="sub-heading">Uscite</div>'+p.output.map(x=>'<div class="macro-inspector-port">'+esc(x.label)+'</div>').join('')+'<div class="sub-heading">Nodi atomici</div>'+groupMembers(g).map(n=>'<button class="btn small macro-member" data-choose-member="'+n.id+'">'+esc(n.name)+'</button>').join('');
  $('macroName').onchange=e=>{if(e.target.value.trim()){g.name=e.target.value.trim();renderNodes();renderMacroInspector(g);}};
  $('macroInspectToggle').onclick=()=>toggleMacro(g.id);$('macroInspectUngroup').onclick=ungroupSelected;
@@ -233,12 +337,6 @@ function macroEndpoint(n,kind,out,port,field){
  const buttons=el?.querySelectorAll('.macro-port')||[],button=Array.from(buttons).find(b=>b.dataset.macroKey===key)||Array.from(buttons).find(b=>b.dataset.atomic===n.id&&b.dataset.port===direction);
  if(button&&button.offsetWidth){const r=button.querySelector('i').getBoundingClientRect(),w=$('world').getBoundingClientRect();return {x:(r.left+r.width/2-w.left)/zoom,y:(r.top+r.height/2-w.top)/zoom};}
  const b=groupBounds(g);return {x:b.x+(out?256:0),y:b.y+65};
-}
-function purgeGroupMember(id){
- for(const g of groups){g.members=g.members.filter(x=>x!==id);if(g.entry===id)g.entry=null;}
- groups=groups.filter(g=>g.members.length);
- const unique=[];for(const g of groups){if(!unique.some(p=>p.members.length===g.members.length&&g.members.every(id=>p.members.includes(id))))unique.push(g);}groups=unique;
- multiSelected.delete(id);
 }
 
 function renameNode(n,value){
@@ -259,18 +357,14 @@ function renderNodes(){
  const port=(kind,cls,title)=>'<button class="port '+cls+'" title="'+title+'" data-port="'+kind+'" aria-label="'+title+'"></button>';
  return '<div class="node '+(n.id===chosen?'selected ':'')+(multiSelected.has(n.id)?'multi-selected ':'')+(branch?'control-node':'')+'" data-atomic-node="true" data-node="'+n.id+'" data-entry="'+(getEntry()?.id===n.id)+'" style="left:'+n.x+'px;top:'+n.y+'px">'+port('control-in','control-in','Control input')+ports.map(p=>port('control-'+p,'control-'+p,'Control '+p)).join('')+port('data-in','data-in','Data input')+port('data-out','data-out','Data output')+'<div class="node-top">'+opIcon(n.type)+'<div class="node-label"><strong title="'+esc(n.name)+'">'+esc(n.name)+'</strong><small>'+t.name+'</small></div><button class="rename-node" data-rename-node="'+n.id+'" title="Rinomina nodo" aria-label="Rinomina nodo">'+icon('edit')+'</button><span class="node-state '+(apiState.statuses?.[n.id]||n.status||'')+'">'+((apiState.statuses?.[n.id]||n.status)==='done'?'✓':(apiState.statuses?.[n.id]||n.status)==='error'?'!':(apiState.statuses?.[n.id]||n.status)==='running'?'●':(apiState.statuses?.[n.id]||n.status)==='paused'?'Ⅱ':'')+'</span></div><div class="node-body"><div class="node-param"><span>'+key+'</span><span class="val mono" title="'+esc(val)+'">'+esc(val)+'</span></div>'+(n.type==='read'?'<div class="node-param"><span>Multiple</span><span class="val">'+(n.multiple?'True':'False')+'</span></div>':n.type==='foreach'?'<div class="node-param"><span>Variable</span><span class="val mono">'+esc(n.loopVariable)+'</span></div>':'')+'</div><div class="node-bottom"><span>Output</span><span class="data-type mono">'+esc(n.output[0]?.type||t.output)+'</span></div>'+(branch?'<div class="branch-row"><span class="positive">'+(n.type==='if'?'True':'Body')+'</span><span class="negative">'+(n.type==='if'?'False':'Done')+'</span></div>':'')+'</div>'}).join('')+visibleGroups().filter(g=>g.collapsed).map(macroMarkup).join('');
  document.querySelectorAll('[data-atomic-node]').forEach(el=>{
-  el.addEventListener('pointerdown',e=>{if(e.target.closest('button')||tool==='pan')return;const id=el.dataset.node;if(e.shiftKey||e.ctrlKey||e.metaKey){e.preventDefault();chosenGroup=null;if(chosen)multiSelected.add(chosen);if(multiSelected.has(id)){multiSelected.delete(id);if(chosen===id)chosen=[...multiSelected].at(-1)||null;}else{multiSelected.add(id);chosen=id;}renderNodes();renderInspector();renderResult();return;}choose(id,false);let n=nodes.find(x=>x.id===id);drag={id,x:e.clientX,y:e.clientY,nx:n.x,ny:n.y};el.setPointerCapture?.(e.pointerId);e.preventDefault();});
+  el.addEventListener('pointerdown',e=>beginNodeDrag(e,[el.dataset.node]));
   el.querySelectorAll('[data-rename-node]').forEach(b=>b.onclick=e=>{e.stopPropagation();promptRename(nodes.find(n=>n.id===b.dataset.renameNode));});
   el.querySelectorAll('.port').forEach(p=>{p.onclick=e=>{e.stopPropagation();portClick(el.dataset.node,p.dataset.port,p)}});
  });
  document.querySelectorAll('[data-toggle-macro]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleMacro(b.dataset.toggleMacro)});
- document.querySelectorAll('[data-choose-macro]').forEach(b=>b.onclick=()=>chooseMacro(b.dataset.chooseMacro));
+ document.querySelectorAll('[data-choose-macro]').forEach(b=>b.onclick=()=>{chooseMacro(b.dataset.chooseMacro);focusCanvas();});
  document.querySelectorAll('[data-macro-id]').forEach(el=>{
-  el.addEventListener('pointerdown',e=>{if(e.target.closest('button')||tool==='pan')return;const g=groupById(el.dataset.macroId);if(!g)return;e.preventDefault();e.stopPropagation();
-   if(e.shiftKey||e.ctrlKey||e.metaKey){if(chosen)multiSelected.add(chosen);const remove=g.members.every(id=>multiSelected.has(id));g.members.forEach(id=>remove?multiSelected.delete(id):multiSelected.add(id));chosen=null;chosenGroup=null;renderNodes();renderInspector();renderResult();return;}
-   if(chosenGroup!==g.id){chosen=null;chosenGroup=g.id;multiSelected=new Set(g.members);document.querySelectorAll('.node').forEach(n=>{n.classList.toggle('selected',n.dataset.macroId===g.id);n.classList.toggle('multi-selected',n.dataset.macroId===g.id)});renderInspector();renderResult();updateGroupTools();}
-   drag={macro:g.id,x:e.clientX,y:e.clientY,members:groupMembers(g).map(n=>({id:n.id,x:n.x,y:n.y}))};el.setPointerCapture?.(e.pointerId);
-  });
+  el.addEventListener('pointerdown',e=>{const g=groupById(el.dataset.macroId);if(g)beginNodeDrag(e,g.members,g.id);});
   el.querySelectorAll('.macro-port').forEach(b=>b.onclick=e=>{e.stopPropagation();portClick(b.dataset.atomic,b.dataset.port,b,b.dataset.field)});
  });
  positionFrames();updateGroupTools();
@@ -419,21 +513,182 @@ function portClick(id,port,button,fieldName=''){
  armed=null;renderNodes();const g=collapsedGroup(id);if(g)chooseMacro(g.id);else choose(id);persistLater();toast('Collegamento '+kind+' creato.');
 }
 function fit(){let v=$('viewport');const visible=projectedNodes();if(!v.clientWidth||!v.clientHeight||!visible.length)return;let minX=Math.min(...visible.map(n=>n.x)),minY=Math.min(...visible.map(n=>n.y)),maxX=Math.max(...visible.map(n=>n.x+(n.macro?270:245))),maxY=Math.max(...visible.map(n=>n.y+(document.querySelector('[data-node="'+n.id+'"]')?.offsetHeight||110)));zoom=Math.min(1,Math.max(.4,Math.min((v.clientWidth-48)/(maxX-minX),(v.clientHeight-64)/(maxY-minY))));pan={x:(v.clientWidth-(maxX-minX)*zoom)/2-minX*zoom,y:Math.max(14,(v.clientHeight-(maxY-minY)*zoom)/2)-minY*zoom};applyTransform()}
-$('viewport').addEventListener('pointerdown',e=>{if(e.target.closest('.macro-frame button')||e.target.closest('.node')&&tool!=='pan')return;drag={pan:true,x:e.clientX,y:e.clientY,px:pan.x,py:pan.y};$('viewport').setPointerCapture(e.pointerId)});
-window.addEventListener('pointermove',e=>{if(!drag)return;if(drag.pan){pan.x=drag.px+e.clientX-drag.x;pan.y=drag.py+e.clientY-drag.y;applyTransform();return}if(drag.macro){const g=groupById(drag.macro);if(!g)return;for(const old of drag.members){const n=nodes.find(n=>n.id===old.id);if(n){n.x=old.x+(e.clientX-drag.x)/zoom;n.y=old.y+(e.clientY-drag.y)/zoom;}}const b=groupBounds(g),el=document.querySelector('[data-macro-id="'+g.id+'"]');if(el){el.style.left=b.x+'px';el.style.top=b.y+'px';}positionFrames();drawLinks();drawMinimap();return;}let n=nodes.find(n=>n.id===drag.id);if(!n)return;n.x=drag.nx+(e.clientX-drag.x)/zoom;n.y=drag.ny+(e.clientY-drag.y)/zoom;let d=document.querySelector('[data-node="'+n.id+'"]');d.style.left=n.x+'px';d.style.top=n.y+'px';positionFrames();drawLinks();drawMinimap()});
-window.addEventListener('pointerup',()=>{if(drag)persistLater();drag=null;});
+function rectangleBetween(x1,y1,x2,y2){
+ return {left:Math.min(x1,x2),top:Math.min(y1,y2),right:Math.max(x1,x2),bottom:Math.max(y1,y2)};
+}
+function intersects(a,b){return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;}
+function marqueeHits(rect,items=document.querySelectorAll('#nodeLayer .node')){
+ const hits=new Set(),valid=new Set(nodes.map(n=>n.id));
+ for(const el of items){
+  if(!intersects(rect,el.getBoundingClientRect()))continue;
+  const g=groupById(el.dataset.macroId);
+  if(g)g.members.forEach(id=>hits.add(id));
+  else if(valid.has(el.dataset.node))hits.add(el.dataset.node);
+ }
+ return hits;
+}
+function combineMarquee(base,hits,mode){
+ const ids=new Set(mode==='replace'?[]:base);
+ for(const id of hits){if(mode==='toggle'&&ids.has(id))ids.delete(id);else ids.add(id);}
+ return ids;
+}
+function clippedPoint(x,y){
+ const r=$('viewport').getBoundingClientRect();return {x:Math.max(r.left,Math.min(r.right,x)),y:Math.max(r.top,Math.min(r.bottom,y))};
+}
+function moveMarquee(e){
+ const p=clippedPoint(e.clientX,e.clientY),box=rectangleBetween(drag.x,drag.y,p.x,p.y),r=$('viewport').getBoundingClientRect(),overlay=$('selectionRect');
+ if(!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)<4)return;
+ drag.moved=true;overlay.hidden=false;
+ Object.assign(overlay.style,{left:(box.left-r.left)+'px',top:(box.top-r.top)+'px',width:(box.right-box.left)+'px',height:(box.bottom-box.top)+'px'});
+ drag.preview=combineMarquee(drag.base,marqueeHits(box),drag.mode);
+ paintSelection(drag.preview);
+}
+function positionMovedNodes(){
+ const byId=new Map(nodes.map(n=>[n.id,n]));
+ for(const el of document.querySelectorAll('#nodeLayer .node')){
+  const g=groupById(el.dataset.macroId),n=g?groupBounds(g):byId.get(el.dataset.node);
+  if(n){el.style.left=n.x+'px';el.style.top=n.y+'px';}
+ }
+ positionFrames();drawLinks();drawMinimap();
+}
+function moveCanvasDrag(e){
+ if(!drag||e.pointerId!==drag.pointerId)return;
+ if(drag.kind==='background'){
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=BACKGROUND_CLICK_SLOP)return;
+  drag.moved=true;
+  // Some trackpads expose a physical tap-tap-and-hold as just one down.
+  // A real held-button movement on the blank canvas is sufficient to
+  // start the gesture, even if the click counter never reached two.
+  if(typeof e.buttons==='number'&&!(e.buttons&1))return;
+  const first=drag;
+  startBackgroundGesture(e,first.pointerId,first);
+ }
+ if(drag.kind==='marquee'){moveMarquee(e);return;}
+ if(drag.kind==='pan'){pan.x=drag.px+e.clientX-drag.x;pan.y=drag.py+e.clientY-drag.y;applyTransform();return;}
+ if(drag.kind==='nodes'){
+  const dx=(e.clientX-drag.x)/drag.zoom,dy=(e.clientY-drag.y)/drag.zoom;
+  const byId=new Map(nodes.map(n=>[n.id,n]));
+  for(const old of drag.members){const n=byId.get(old.id);if(n){n.x=old.x+dx;n.y=old.y+dy;}}
+  positionMovedNodes();
+ }
+}
+function finishCanvasDrag(e=null,cancel=false){
+ if(!drag||e&&e.pointerId!==drag.pointerId)return;
+ const active=drag;drag=null;
+ $('selectionRect').hidden=true;$('viewport').classList.remove('selecting','dragging-nodes','panning');
+ if(active.kind==='background'){
+  if(!cancel&&e)rememberBackgroundClick(active,e);else cancelBackgroundClick();
+ }else if(active.kind==='marquee'){
+  if(cancel)paintSelection(selectionIds(),chosen,chosenGroup);
+  else if(active.moved)applySelection(active.preview||new Set());
+  else if(active.mode==='replace')applySelection(new Set());
+ }else if(active.kind==='nodes'){
+  if(cancel){for(const old of active.members){const n=nodes.find(n=>n.id===old.id);if(n){n.x=old.x;n.y=old.y;}}positionMovedNodes();}
+  else persistLater();
+ }
+ if($('viewport').hasPointerCapture?.(active.pointerId))$('viewport').releasePointerCapture(active.pointerId);
+}
+function startBackgroundGesture(e,pointerId,origin=e){
+ cancelBackgroundClick();
+ if(origin.button===1||!origin.shiftKey){
+  drag={kind:'pan',pointerId,x:origin.clientX??origin.x,y:origin.clientY??origin.y,px:pan.x,py:pan.y};
+  $('viewport').classList.add('panning');
+ }else{
+  const p=clippedPoint(origin.clientX??origin.x,origin.clientY??origin.y);
+  drag={kind:'marquee',pointerId,x:p.x,y:p.y,base:selectionIds(),mode:origin.ctrlKey||origin.metaKey?'toggle':'add',moved:false,preview:null};
+  $('viewport').classList.add('selecting');
+ }
+ e.preventDefault?.();
+ try{$('viewport').setPointerCapture?.(pointerId);}catch{/* Window listeners still handle movement. */}
+ traceCanvas(e,'gesture-start');
+}
+function isCanvasBackground(e){
+ return !e.target.closest('.macro-frame button')&&!(e.button===0&&e.target.closest('.node'));
+}
+$('viewport').addEventListener('pointerdown',e=>{
+ traceCanvas(e,'pointerdown');
+ if(e.button!==0&&e.button!==1)return;
+ if(drag&&drag.kind!=='background')return;
+ if(!isCanvasBackground(e)){cancelBackgroundClick();return;}
+ // A new physical press also recovers a first tap whose pointerup was lost.
+ if(drag?.kind==='background')drag=null;
+ focusCanvas();
+ const double=e.button===0&&takeBackgroundDoubleClick(e);
+ if(e.button===1||double){startBackgroundGesture(e,e.pointerId);return;}
+ armBackgroundPress(e);
+ drag={kind:'background',pointerId:e.pointerId,x:e.clientX,y:e.clientY,
+  clear:!e.shiftKey&&!e.ctrlKey&&!e.metaKey,button:e.button,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,metaKey:e.metaKey,moved:false};
+});
+// MouseEvent.detail is already 2 on the SECOND down, before it is released.
+// This also rescues a native double-click when the pointer events disagree.
+$('viewport').addEventListener('mousedown',e=>{
+ traceCanvas(e,'mousedown');
+ if(e.button!==0||e.detail<2||drag?.kind!=='background'||!isCanvasBackground(e))return;
+ startBackgroundGesture(e,drag.pointerId);
+});
+window.addEventListener('pointermove',moveCanvasDrag);
+window.addEventListener('pointerup',e=>{
+ if(drag&&e.pointerId===drag.pointerId){traceCanvas(e,'pointerup');moveCanvasDrag(e);finishCanvasDrag(e);}
+},true);
+window.addEventListener('mouseup',e=>{
+ if(drag&&(e.button===0||e.button===1)){
+  traceCanvas(e,'mouseup-fallback');
+  const release={pointerId:drag.pointerId,clientX:e.clientX,clientY:e.clientY,timeStamp:e.timeStamp,buttons:0};
+  moveCanvasDrag(release);finishCanvasDrag(release);
+ }
+},true);
+window.addEventListener('pointercancel',e=>{traceCanvas(e,'pointercancel');finishCanvasDrag(e,true);});
+$('viewport').addEventListener('lostpointercapture',e=>{
+ traceCanvas(e,'lostpointercapture');
+ if(drag?.kind!=='background'&&!$('viewport').hasPointerCapture?.(e.pointerId)&&!e.buttons)finishCanvasDrag(e,true);
+});
+$('viewport').addEventListener('click',e=>traceCanvas(e,'click'));
+$('viewport').addEventListener('dblclick',e=>traceCanvas(e,'dblclick'));
+$('viewport').addEventListener('keydown',e=>{
+ if(drag||e.target!==$('viewport')||document.querySelector('dialog[open]'))return;
+ if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteSelection();}
+ else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();applySelection(new Set(nodes.map(n=>n.id)));}
+});
 $('viewport').ondragover=e=>e.preventDefault();$('viewport').ondrop=e=>{e.preventDefault();let r=$('viewport').getBoundingClientRect();addNode(e.dataTransfer.getData('text/plain'),{x:(e.clientX-r.left-pan.x)/zoom,y:(e.clientY-r.top-pan.y)/zoom})};
 function zoomAt(newZoom,x,y){
  const prior=zoom;zoom=Math.max(.25,Math.min(2.5,newZoom));if(prior===zoom)return;
  pan.x=x-(x-pan.x)*zoom/prior;pan.y=y-(y-pan.y)*zoom/prior;applyTransform();
 }
 $('viewport').addEventListener('wheel',e=>{
- e.preventDefault();const r=$('viewport').getBoundingClientRect();
+ e.preventDefault();if(drag)return;const r=$('viewport').getBoundingClientRect();
  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?r.height:1);
  if(!delta)return;zoomAt(zoom*Math.exp(-delta*.0015),e.clientX-r.left,e.clientY-r.top);
 },{passive:false});
-$('zoomOut').onclick=()=>zoomAt(zoom/1.18,$('viewport').clientWidth/2,$('viewport').clientHeight/2);$('zoomIn').onclick=()=>zoomAt(zoom*1.18,$('viewport').clientWidth/2,$('viewport').clientHeight/2);$('fitCanvas').onclick=$('fitCanvas2').onclick=fit;$('panTool').onclick=()=>{tool='pan';$('panTool').classList.add('active');$('selectTool').classList.remove('active')};$('selectTool').onclick=()=>{tool='select';$('selectTool').classList.add('active');$('panTool').classList.remove('active')};
-$('deleteNode').onclick=()=>{if(!selected())return;purgeGroupMember(chosen);resetGroupingSelection();nodes=nodes.filter(n=>n.id!==chosen);links=links.filter(l=>l.from!==chosen&&l.to!==chosen);for(const n of nodes){for(const f of n.input||[]){if(String(f.source).startsWith(chosen+'.output')){f.source='manual';f.value='';}}}if(entryId===chosen)entryId=null;chosen=nodes[0]?.id;renderNodes();renderInspector();renderResult();highlight();persistLater();};
+$('zoomOut').onclick=()=>zoomAt(zoom/1.18,$('viewport').clientWidth/2,$('viewport').clientHeight/2);$('zoomIn').onclick=()=>zoomAt(zoom*1.18,$('viewport').clientWidth/2,$('viewport').clientHeight/2);$('fitCanvas').onclick=$('fitCanvas2').onclick=fit;
+function deleteSelection(){
+ cancelBackgroundClick();
+ const ids=selectionIds();if(!ids.size)return false;
+ if(foregroundBusy()){toast('Ferma prima il runtime.');return false;}
+ if(ids.size>1&&!confirm('Eliminare '+ids.size+' nodi selezionati e tutti i relativi collegamenti?'))return false;
+ if(drag)finishCanvasDrag(null,true);
+ if(picking)setPicking(false);
+ armed=null;
+ // Delete each atomic node once, even when nested macro groups overlap.
+ groups=groups.map(g=>({...g,members:g.members.filter(id=>!ids.has(id)),entry:ids.has(g.entry)?null:g.entry})).filter(g=>g.members.length);
+ const unique=[];for(const g of groups)if(!unique.some(p=>p.members.length===g.members.length&&g.members.every(id=>p.members.includes(id))))unique.push(g);groups=unique;
+ nodes=nodes.filter(n=>!ids.has(n.id));
+ links=links.filter(l=>!ids.has(l.from)&&!ids.has(l.to));
+ for(const n of nodes){
+  if(ids.has(n.collectFrom))n.collectFrom='';
+  if(ids.has(n.loopTarget))n.loopTarget='';
+  for(const f of n.input||[]){
+   const source=String(f.source||''),match=source.match(/^([A-Za-z0-9_-]+)\.output(?:\.|$)/);
+   if(match&&ids.has(match[1])){f.source='manual';f.value='';}
+   if(f.name==='collectFrom'&&f.source==='manual'&&ids.has(f.value))f.value='';
+  }
+ }
+ if(ids.has(entryId))entryId=null;
+ resetGroupingSelection();chosen=null;
+ renderNodes();renderInspector();renderResult();highlight();persistLater();
+ toast(ids.size===1?'Nodo eliminato.':ids.size+' nodi eliminati.');
+ return true;
+}
+$('deleteNode').onclick=deleteSelection;
 function field(label,content,help=''){return '<div class="field"><label>'+label+'</label>'+content+(help?'<div class="help">'+help+'</div>':'')+'</div>'}
 function input(name,value,opts=''){return '<input data-property="'+name+'" value="'+esc(value)+'" '+opts+'>'}
 function toggle(prop,label,n){return '<div class="switch-row"><span>'+label+'</span><button class="switch '+(n[prop]?'on':'')+'" data-toggle="'+prop+'" role="switch" aria-checked="'+!!n[prop]+'" aria-label="'+label+'"></button></div>'}
@@ -454,8 +709,9 @@ function schemaMarkup(n,key){
 }
 function renderInspector(){
  destroyEditors($('inspectorBody'));
- const g=groupById(chosenGroup);$('inspectorTabs').hidden=!!g;if(g){renderMacroInspector(g);return;}const n=selected();document.querySelectorAll('#inspectorTabs [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
- $('deleteNode').disabled=!n;$('runNode').disabled=$('runUntil').disabled=$('runFrom').disabled=foregroundBusy()||!n;
+ const g=groupById(chosenGroup),count=selectionIds().size;$('inspectorTabs').hidden=!!g||count>1;if(g){renderMacroInspector(g);return;}const n=selected();document.querySelectorAll('#inspectorTabs [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ $('deleteNode').disabled=!count||foregroundBusy();$('runNode').disabled=$('runUntil').disabled=$('runFrom').disabled=foregroundBusy()||!n;
+ if(count>1){$('nodeId').textContent=count+' nodi';$('inspectorTitle').innerHTML='<div><strong>'+count+' nodi selezionati</strong><small>Selezione multipla</small></div>';$('inspectorBody').innerHTML='<div class="callout">Trascina un nodo selezionato per spostare tutti i nodi insieme. Usa il cestino per eliminarli o Group per raggrupparli.</div>';return;}
  if(!n){$('nodeId').textContent='—';$('inspectorTitle').innerHTML='Nessun nodo selezionato';$('inspectorBody').innerHTML='<div class="callout">Aggiungi o seleziona un nodo.</div>';return}
  $('nodeId').textContent=n.id;
  $('inspectorTitle').innerHTML=opIcon(n.type)+'<div style="min-width:0"><strong style="overflow:hidden;text-overflow:ellipsis">'+esc(n.name)+'</strong><small>'+esc(types[n.type].name)+' · '+(n.type==='python'?'Custom code':n.type==='procedure'?'Subgraph':n.type==='iterated'?'Loop':'Action / Operation')+'</small></div><button class="btn subtle icon inspector-rename" id="renameSelected" title="Rinomina nodo" aria-label="Rinomina nodo">'+icon('edit')+'</button>';
@@ -635,14 +891,20 @@ $('browserBack').onclick=()=>command('browser/back');$('browserRefresh').onclick
 $('fixture').onchange=()=>{let v=$('fixture').value;$('address').value=v==='catalog'?'/fixtures/catalog.html':v==='catalog2'?'/fixtures/catalog.html?page=2':'/fixtures/detail.html';openBrowser();};
 $('sendKeys').onclick=async()=>{if(await command('browser/keys',{text:$('browserText').value}))$('browserText').value='';};
 $('browserText').onkeydown=e=>{if(e.key==='Enter')$('sendKeys').click()};
-window.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('pythonDialog').open)return;if(focusedPanel&&!picking){focusedPanel=null;applyWorkspaceLayout();return}setPicking(false);armed=null;resetGroupingSelection();renderNodes();renderInspector();document.querySelectorAll('.port,.macro-port').forEach(p=>p.classList.remove('armed'))}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.querySelector('dialog[open]')||$('pythonDialog').open)return;if(drag){finishCanvasDrag(null,true);e.preventDefault();return;}if(focusedPanel&&!picking){focusedPanel=null;applyWorkspaceLayout();return}setPicking(false);armed=null;resetGroupingSelection();renderNodes();renderInspector();document.querySelectorAll('.port,.macro-port').forEach(p=>p.classList.remove('armed'))}});
 function renderLogs(){$('logs').innerHTML=logEntries.map(x=>'<div class="log"><span class="time">'+esc(x.time)+'</span><span class="'+x.level+'">'+(x.level==='success'?'✓':x.level==='error'?'!':'›')+'</span><span class="message">'+esc(x.text)+'</span></div>').join('');if(apiState.traceback)$('logs').innerHTML+='<details style="margin-top:7px"><summary class="muted">Python traceback</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;color:var(--error-text)">'+esc(apiState.traceback)+'</pre></details>';$('logs').parentElement.scrollTop=$('logs').parentElement.scrollHeight;}
 function log(text,level='info'){logEntries.push({text,level,time:new Date().toLocaleTimeString('it-IT',{hour12:false})});renderLogs()}
 function resolvedInput(n){return apiState.inputs?.[n.id]||Object.fromEntries((n.input||[]).map(f=>[f.name,f.source==='manual'?f.value:{"binding":f.source}]));}
+// Both modal editors borrow the one real Context panel from the dock.
+function modalContextVisibility(){
+ if(pythonContextHome)return $('pythonDialog').open&&pythonContextSide;
+ if(window.StudioNotebook?.ownsContext())return window.StudioNotebook.contextVisible();
+ return null;
+}
 function renderResult(){
  const n=selected(),isContext=resultTab==='context';$('outputName').textContent=isContext?'Runtime':(n?.name||'Output');const result=n?resultByNode[n.id]:undefined;
  document.querySelectorAll('[data-result]').forEach(b=>{const active=b.dataset.result===resultTab;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));});
- $('resultBody').hidden=isContext;$('panelContext').hidden=window.StudioNotebook?.ownsContext()? !window.StudioNotebook.contextVisible():!isContext;$('resultStatus').hidden=isContext;
+ $('resultBody').hidden=isContext;$('panelContext').hidden=!(modalContextVisibility()??isContext);$('resultStatus').hidden=isContext;
  window.StudioContext?.layoutChanged();
  if(isContext)return;
  if(n&&resultTab==='history'){
@@ -815,7 +1077,7 @@ function initializeWorkspace(){
  bindSplitter('splitLibrary','library','canvas');bindSplitter('splitCanvas','canvas','browser');bindSplitter('splitBrowser','browser','inspector');bindSplitter('splitDockColumns','logs','output');bindSplitter('splitDock',null,null);
  applyWorkspaceLayout();
  window.StudioContext?.init({request:api,notify:toast,refreshState,getState:()=>apiState,
-  visible:()=>window.StudioNotebook?.ownsContext()?window.StudioNotebook.contextVisible():resultTab==='context'&&!focusedPanel&&!layout.collapsed.output&&!layout.dockCollapsed});
+  visible:()=>modalContextVisibility()??(resultTab==='context'&&!focusedPanel&&!layout.collapsed.output&&!layout.dockCollapsed)});
 }
 
 /* Python syntax highlighting and indentation. Pure rendering; source remains the
@@ -891,14 +1153,63 @@ function mountPythonEditors(n,container,modulePath=null){
   const expand=wrapper.querySelector('[data-expand-code]');if(expand)expand.onclick=()=>openPythonDialog(n,prop,ta.selectionStart,ta.selectionEnd);
  });
 }
+const PY_CONTEXT_KEY='scraperStudio.pythonEditor.context.v1';
+let pythonContextHome=null,pythonContextSide=true,pythonContextWidth=390;
+try{
+ const saved=JSON.parse(localStorage.getItem(PY_CONTEXT_KEY)||'null');
+ if(saved&&typeof saved.side==='boolean')pythonContextSide=saved.side;
+ if(saved&&Number.isFinite(saved.width))pythonContextWidth=Math.max(200,Math.min(850,saved.width));
+}catch{}
+function savePythonContextLayout(){
+ try{localStorage.setItem(PY_CONTEXT_KEY,JSON.stringify({side:pythonContextSide,width:pythonContextWidth}));}catch{}
+}
+function refreshPythonDialogEditor(){
+ for(const [host,binding] of modernEditors)if($('pythonDialogEditor').contains?.(host))binding.editor.refresh();
+}
+function setPythonContextWidth(value){
+ const max=Math.min(850,$('pythonDialogLayout').clientWidth*.65)||850;
+ const min=Math.min(270,max);
+ pythonContextWidth=Math.max(min,Math.min(max,value));
+ $('pythonDialogLayout').style.setProperty('--nb-side',pythonContextWidth+'px');
+ refreshPythonDialogEditor();
+}
+function setPythonContextSide(value){
+ pythonContextSide=value;
+ $('pythonContextSidebar').hidden=!value;$('pythonContextSplitter').hidden=!value;
+ $('pythonDialogLayout').classList.toggle('nb-no-side',!value);
+ $('pythonToggleContext').setAttribute('aria-pressed',String(value));
+ renderResult();refreshPythonDialogEditor();savePythonContextLayout();
+}
 function openPythonDialog(n,prop,start=0,end=start){
+ const dlg=$('pythonDialog');
+ // A native modal normally prevents opening the other modal simultaneously.
+ if(dlg.open||window.StudioNotebook?.ownsContext())return;
  destroyEditors($('pythonDialogEditor'));
- const dlg=$('pythonDialog'),label=prop==='preInput'?'Pre-input':prop==='preOutput'?'Pre-output':prop==='conditionCode'?'Condition':prop==='iterableCode'?'Iterable':'Python operation';
+ const label=prop==='preInput'?'Pre-input':prop==='preOutput'?'Pre-output':prop==='conditionCode'?'Condition':prop==='iterableCode'?'Iterable':'Python operation';
  $('pythonDialogTitle').textContent=label;$('pythonDialogSubtitle').textContent=n.name+' · '+n.id;$('pythonDialogEditor').innerHTML=pythonEditorMarkup(prop,n,true);
- mountPythonEditors(n,$('pythonDialogEditor'));dlg.showModal();const host=$('pythonDialogEditor').querySelector('.ide-host');const binding=modernEditors.get(host);if(binding){binding.editor.refresh();binding.editor.select(start,end);}else{const ta=$('pythonDialogEditor').querySelector('textarea');ta.focus();ta.setSelectionRange(start,end);}
+ mountPythonEditors(n,$('pythonDialogEditor'));
+ const panel=$('panelContext');pythonContextHome=panel.parentNode;
+ $('pythonContextHost').appendChild(panel);
+ try{dlg.showModal();}catch(e){pythonContextHome.appendChild(panel);pythonContextHome=null;renderResult();throw e;}
+ setPythonContextWidth(pythonContextWidth);setPythonContextSide(pythonContextSide);
+ const host=$('pythonDialogEditor').querySelector('.ide-host');const binding=modernEditors.get(host);
+ if(binding){binding.editor.refresh();binding.editor.select(start,end);}else{const ta=$('pythonDialogEditor').querySelector('textarea');ta.focus();ta.setSelectionRange(start,end);}
+ refreshState().catch(()=>{});
 }
 $('closePythonDialog').onclick=()=>$('pythonDialog').close();
-$('pythonDialog').addEventListener('close',()=>{destroyEditors($('pythonDialogEditor'));$('pythonDialogEditor').replaceChildren();});
+$('pythonDialog').addEventListener('close',()=>{
+ destroyEditors($('pythonDialogEditor'));$('pythonDialogEditor').replaceChildren();
+ if(pythonContextHome){pythonContextHome.appendChild($('panelContext'));pythonContextHome=null;renderResult();}
+});
+$('pythonToggleContext').onclick=()=>setPythonContextSide(!pythonContextSide);
+$('pythonHideContext').onclick=()=>setPythonContextSide(false);
+{
+ const splitter=$('pythonContextSplitter');let start=null;
+ splitter.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();start={x:e.clientX,width:pythonContextWidth};splitter.setPointerCapture(e.pointerId);});
+ splitter.addEventListener('pointermove',e=>{if(start)setPythonContextWidth(start.width+start.x-e.clientX);});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])splitter.addEventListener(type,()=>{start=null;savePythonContextLayout();});
+ splitter.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setPythonContextWidth(pythonContextWidth+(e.key==='ArrowLeft'?20:-20));savePythonContextLayout();}});
+}
 
 /* Python import roots are project assets, not canvas nodes. */
 function normalizeModules(spec){

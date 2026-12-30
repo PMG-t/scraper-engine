@@ -141,7 +141,17 @@ mantengono il contesto, mentre Run Pipeline e Run Until ne creano uno nuovo,
 come prima. Non inserire né restituire credenziali nel context se non vuoi
 che compaiano nell’inspector.
 
+## Editor Python espanso
+
+Apri il modale di Pre-input, Pre-output, Condition, Iterable o Python operation: la sidebar Context mostra lo stesso contesto runtime del notebook e del dock. Puoi nasconderla con il pulsante Context, ridimensionarla trascinando il separatore e consultare variabili, input, output e history senza eseguire il nodo. Il pannello torna nel dock quando chiudi il modale.
+
 ## Canvas
+
+- Sul fondo del canvas, fai **doppio clic tenendo premuto il secondo clic e trascina** per spostare il canvas (pan).
+- Con **Shift + doppio clic**, tieni premuto il secondo clic e trascina per disegnare un riquadro: i nodi toccati si aggiungono alla selezione. Con **Shift + Ctrl/Cmd** alterni la selezione dei nodi inclusi. Funzionano anche Shift/Ctrl/Cmd + clic sui nodi.
+- Trascina un nodo selezionato per spostare l'intera selezione, mantenendo le posizioni relative. I macro-nodi chiusi si comportano come un blocco.
+- Usa il cestino o **Canc/Backspace** quando il canvas ha il focus per eliminare i nodi selezionati (con conferma per più nodi). I collegamenti e riferimenti ai nodi rimossi vengono puliti. **Ctrl/Cmd+A** seleziona tutto; clic sullo sfondo deseleziona.
+- Il tasto centrale del mouse continua a fare pan direttamente. Per compatibilità con i touchpad che non espongono entrambi i tap al browser, anche un trascinamento effettivo sullo sfondo avvia il pan, oppure il riquadro con Shift; il puntatore sui nodi si comporta come prima.
 
 - Aggiungere nodi dalla palette con click o drag/drop; spostarli, zoomare e fare pan.
 - Porte grigie: **control flow**. Porte viola: **data flow**.
