@@ -1,3 +1,4 @@
+import json
 import time
 
 from typing import Any
@@ -10,6 +11,8 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.remote.webelement import WebElement
+
+from selenium.common.exceptions import TimeoutException
 
 from func_timeout import func_timeout, FunctionTimedOut
 
@@ -35,6 +38,8 @@ class Scraper():
         chrome_options = webdriver.ChromeOptions()
         chrome_options.add_argument('disable-notifications')
         chrome_options.add_experimental_option('excludeSwitches', ['enable-logging'])
+        chrome_options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
+    
         return chrome_options
 
     def set_procedure(self, procedure):
@@ -61,12 +66,30 @@ class Scraper():
         action.run()
         return action.output if return_output else action
 
-    def open_page(self, url, timeout_sec=10):
-        if url != self.driver.current_url:
-            try:
-                func_timeout(timeout_sec, self.driver.get, args=[url])
-            except FunctionTimedOut as ex:
-                return
+    def open_page(self, url, timeout_sec=10, quit_on_failure=True):
+        if url == self.driver.current_url:
+            return
+        self.driver.get_log("performance")
+        self.driver.set_page_load_timeout(timeout_sec)
+        error = None
+        try:
+            self.driver.get(url)
+        except TimeoutException:
+            error = TimeoutException(f"Page load timed out for URL: {url}")
+        for log in self.driver.get_log("performance"):
+            message = json.loads(log["message"])["message"]
+            if message["method"] != "Network.responseReceived":
+                continue
+            params = message["params"]
+            response = params["response"]
+            if params.get("type") == "Document" and response["status"] == 429:
+                error = Exception(f"Received 429 for URL: {response['url']}")
+                break
+        if error is not None:
+            if quit_on_failure:
+                self.driver.quit()
+                raise error
+            return
 
     def find_element(self, xpath):
         return self.driver.find_element(By.XPATH, xpath)
